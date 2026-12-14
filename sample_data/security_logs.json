@@ -1,0 +1,32 @@
+[
+  {
+    "event_id": "EVT-1001",
+    "timestamp": "2026-12-14T02:14:09Z",
+    "source_ip": "185.220.101.45",
+    "destination_host": "prod-linux-web-01",
+    "user": "root",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for root from 185.220.101.45 port 54122 ssh2 (47 attempts in 2 minutes)",
+    "failed_attempts": 47
+  },
+  {
+    "event_id": "EVT-1002",
+    "timestamp": "2026-12-14T03:05:41Z",
+    "source_ip": "10.0.15.22",
+    "destination_host": "fin-win-srv-02",
+    "user": "svc_backup",
+    "event_type": "PROCESS_CREATION",
+    "raw_message": "powershell.exe -NoP -NonI -W Hidden -Enc JABjAGwAaQBlAG4AdAAgAD0AIABOAGUAdwAtAE8AYgBqAGUAYwB0ACAAUwB5AHMAdABlAG0ALgBOAGUAdAAuAFMAbwBjAGsAZQB0AHMALgBUAEMAUABDAGwAaQBlAG4AdAA=",
+    "failed_attempts": 0
+  },
+  {
+    "event_id": "EVT-1003",
+    "timestamp": "2026-12-14T08:31:12Z",
+    "source_ip": "82.166.120.14",
+    "destination_host": "corp-vpn-gw",
+    "user": "danny.k",
+    "event_type": "VPN_AUTH_FAILURE",
+    "raw_message": "VPN login failed twice due to expired token, followed immediately by successful MFA login from Tel Aviv",
+    "failed_attempts": 2
+  }
+]

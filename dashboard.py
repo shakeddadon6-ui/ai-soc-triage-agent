@@ -1,0 +1,83 @@
+import sqlite3
+import pandas as pd
+import streamlit as st
+from main import run_pipeline
+from src.database import DB_PATH, init_db, update_alert_status
+
+st.set_page_config(page_title="AI SOC Triage Dashboard", layout="wide")
+init_db()
+
+st.title("🛡️ AI SOC Triage & Incident Response Dashboard")
+st.caption("Automated Alert Enrichment, MITRE ATT&CK Mapping & SOAR Containment")
+
+with st.sidebar:
+    st.header("⚙️ Ingestion Controls")
+    if st.button("🔄 Run AI Triage on Sample Logs"):
+        with st.spinner("Enriching & analyzing logs..."):
+            run_pipeline()
+        st.rerun()
+
+    if st.button("🗑️ Reset Database (Demo Mode)"):
+        with sqlite3.connect(DB_PATH) as conn:
+            conn.execute("DELETE FROM analyzed_alerts")
+        st.rerun()
+
+with sqlite3.connect(DB_PATH) as conn:
+    df = pd.read_sql_query("SELECT * FROM analyzed_alerts ORDER BY timestamp DESC", conn)
+
+if df.empty:
+    st.warning("No alerts in database yet. Click 'Run AI Triage on Sample Logs' in the sidebar or run `python main.py`.")
+    st.stop()
+
+col1, col2, col3, col4 = st.columns(4)
+col1.metric("Total Alerts", len(df))
+col2.metric("True Positives", int((df["verdict"] == "True Positive").sum()))
+col3.metric("False Positives Filtered", int((df["verdict"] == "False Positive").sum()))
+col4.metric("High / Critical", int(df["severity"].isin(["High", "Critical"]).sum()))
+
+st.divider()
+st.subheader("Analyzed Security Alerts")
+st.dataframe(
+    df[
+        [
+            "event_id",
+            "timestamp",
+            "severity",
+            "verdict",
+            "source_ip",
+            "destination_host",
+            "mitre_technique_id",
+            "mitre_technique_name",
+            "status",
+        ]
+    ],
+    width="stretch",
+    hide_index=True,
+)
+
+st.divider()
+st.subheader("Incident Investigation & SOAR Actions")
+
+selected_id = st.selectbox("Select Event ID to inspect:", df["event_id"].tolist())
+row = df[df["event_id"] == selected_id].iloc[0]
+
+left, right = st.columns([2, 1])
+with left:
+    st.markdown(f"**Verdict:** `{row['verdict']}` | **Severity:** `{row['severity']}` | **Confidence:** `{row['confidence_score']}%`")
+    st.markdown(f"**MITRE ATT&CK:** `{row['mitre_technique_id']}` — {row['mitre_technique_name']} (*{row['mitre_tactic']}*)")
+    st.info(f"**Analyst Summary:** {row['summary']}")
+    st.success(f"**Recommended Action:** {row['recommended_action']}")
+
+with right:
+    st.markdown(f"**Source IP:** `{row['source_ip']}` ({row['country_code']})")
+    st.markdown(f"**AbuseIPDB Score:** `{row['abuse_score']}/100`")
+    st.markdown(f"**Target Host:** `{row['destination_host']}` (`{row['user']}`)")
+    st.markdown(f"**Current Status:** `{row['status']}`")
+
+    if st.button("🚫 Block IP & Isolate Host (SOAR)", type="primary"):
+        update_alert_status(selected_id, "Contained - IP Blocked")
+        st.rerun()
+
+    if st.button("✅ Mark as False Positive / Closed"):
+        update_alert_status(selected_id, "Closed - Benign")
+        st.rerun()

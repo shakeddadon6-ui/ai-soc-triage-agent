@@ -2,46 +2,64 @@ import os
 import time
 from google import genai
 from google.genai import types
-from google.genai.errors import ServerError, ClientError
+from google.genai.errors import APIError
 from src.models import RawSecurityLog, ThreatIntelReport, TriageResult
 
-SYSTEM_PROMPT = """
-You are a Senior Tier-2 SOC Analyst specializing in alert triage, threat intelligence correlation, and MITRE ATT&CK mapping.
-Analyze the incoming security log and threat intelligence report.
-Guidelines:
-1. Distinguish carefully between real attacks (True Positive) and benign user mistakes or authorized admin activity (False Positive).
-2. Map suspicious or malicious events to the most accurate MITRE ATT&CK Tactic and Technique ID. If benign, use 'None' for tactic/technique.
-3. Pay special attention to encoded PowerShell commands, high-volume brute force from known malicious IPs, and lateral movement indicators.
-4. Keep summaries and recommended actions sharp, technical, and directly usable by an incident responder.
-"""
 
-def analyze_alert(log: RawSecurityLog, intel: ThreatIntelReport, max_retries: int = 3) -> TriageResult:
+def analyze_alert(
+    log: RawSecurityLog,
+    intel: ThreatIntelReport,
+    correlation_context: str = "No correlated prior activity.",
+) -> TriageResult:
     client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
+    usage_type = getattr(intel, "usage_type", "Unknown")
+    isp = getattr(intel, "isp", "Unknown")
+    total_reports = getattr(intel, "total_reports", 0)
+
     prompt = f"""
-    === SECURITY LOG ===
-    {log.model_dump_json(indent=2)}
+You are an expert Tier-2 SOC Analyst. Analyze the following security alert enriched with Threat Intelligence and Historical Correlation Context.
+Determine whether it is a True Positive or False Positive, assign a severity level, map it to the exact MITRE ATT&CK technique ID, name, and tactic, and provide a concise actionable response recommendation.
 
-    === THREAT INTELLIGENCE ===
-    {intel.model_dump_json(indent=2)}
-    """
+Note: If Historical Correlation Context indicates REPEAT SOURCE IP or IMPOSSIBLE TRAVEL / GEO ANOMALY, escalate severity and confidence accordingly.
 
-    for attempt in range(1, max_retries + 1):
+--- RAW SECURITY LOG ---
+Event ID: {log.event_id}
+Timestamp: {log.timestamp}
+Source IP: {log.source_ip}
+Destination Host: {log.destination_host}
+User: {log.user}
+Event Type: {log.event_type}
+Failed Attempts: {log.failed_attempts}
+Raw Message: {log.raw_message}
+
+--- THREAT INTELLIGENCE ENRICHMENT ---
+Private/Internal IP: {intel.country_code == "INTERNAL"}
+AbuseIPDB Confidence Score (0-100): {intel.abuse_confidence_score}
+Total Abuse Reports: {total_reports}
+Country Code: {intel.country_code}
+ISP / Usage: {isp} ({usage_type})
+
+--- HISTORICAL CORRELATION CONTEXT ---
+{correlation_context}
+"""
+
+    for attempt in range(4):
         try:
             response = client.models.generate_content(
                 model="gemini-3.5-flash-lite",
                 contents=prompt,
                 config=types.GenerateContentConfig(
-                    system_instruction=SYSTEM_PROMPT,
                     response_mime_type="application/json",
                     response_schema=TriageResult,
                     temperature=0.1,
                 ),
             )
             return TriageResult.model_validate_json(response.text)
-        except (ServerError, ClientError) as e:
-            if attempt == max_retries:
+        except APIError as e:
+            if e.code in (429, 503) and attempt < 3:
+                wait_seconds = 5 * (attempt + 1)
+                print(f"    [!] API busy (HTTP {e.code}), retrying in {wait_seconds}s...")
+                time.sleep(wait_seconds)
+            else:
                 raise
-            wait_seconds = attempt * 4
-            print(f"    [!] API busy (attempt {attempt}/{max_retries}), retrying in {wait_seconds}s...")
-            time.sleep(wait_seconds)

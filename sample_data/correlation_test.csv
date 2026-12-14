@@ -1,0 +1,2 @@
+﻿event_id,timestamp,source_ip,destination_host,user,event_type,raw_message,failed_attempts
+CORR-3001,2026-12-14T11:15:00Z,91.240.118.172,vault-prod-01,danny.k,PRIVILEGED_ACCESS,Successful VPN and HashiCorp Vault secret dump for user danny.k from foreign ASN,0

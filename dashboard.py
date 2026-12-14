@@ -1,7 +1,8 @@
 import sqlite3
+from pathlib import Path
 import pandas as pd
 import streamlit as st
-from main import process_logs, run_pipeline
+from main import BLOCKLIST_PATH, enforce_soar_block, process_logs, run_pipeline
 from src.database import DB_PATH, init_db, update_alert_status
 from src.log_parser import parse_uploaded_file
 
@@ -9,7 +10,7 @@ st.set_page_config(page_title="AI SOC Triage Dashboard", layout="wide")
 init_db()
 
 st.title("🛡️ AI SOC Triage & Incident Response Dashboard")
-st.caption("Automated Alert Enrichment, MITRE ATT&CK Mapping & SOAR Containment")
+st.caption("Automated Alert Enrichment, Stateful Correlation, MITRE ATT&CK Mapping & SOAR Containment")
 
 with st.sidebar:
     st.header("📤 Upload Real Logs")
@@ -18,7 +19,7 @@ with st.sidebar:
         if st.button("🚀 Analyze Uploaded File", type="primary"):
             try:
                 logs = parse_uploaded_file(uploaded_file)
-                with st.spinner(f"Analyzing {len(logs)} events with AI..."):
+                with st.spinner(f"Analyzing {len(logs)} events with AI & Correlation Engine..."):
                     added = process_logs(logs)
                 st.success(f"Done! {added} new alerts analyzed.")
                 st.rerun()
@@ -32,9 +33,11 @@ with st.sidebar:
             run_pipeline()
         st.rerun()
 
-    if st.button("🗑️ Reset Database (Demo Mode)"):
+    if st.button("🗑️ Reset Database & Blocklist"):
         with sqlite3.connect(DB_PATH) as conn:
             conn.execute("DELETE FROM analyzed_alerts")
+        if BLOCKLIST_PATH.exists():
+            BLOCKLIST_PATH.unlink()
         st.rerun()
 
 with sqlite3.connect(DB_PATH) as conn:
@@ -90,9 +93,17 @@ with right:
     st.markdown(f"**Current Status:** `{row['status']}`")
 
     if st.button("🚫 Block IP & Isolate Host (SOAR)", type="primary"):
+        enforce_soar_block(row["source_ip"], f"{selected_id} (Manual Analyst Block)")
         update_alert_status(selected_id, "Contained - IP Blocked")
         st.rerun()
 
     if st.button("✅ Mark as False Positive / Closed"):
         update_alert_status(selected_id, "Closed - Benign")
         st.rerun()
+
+st.divider()
+st.subheader("🧱 Active SOAR Firewall Blocklist (`firewall_blocklist.txt`)")
+if BLOCKLIST_PATH.exists() and BLOCKLIST_PATH.read_text(encoding="utf-8").strip():
+    st.code(BLOCKLIST_PATH.read_text(encoding="utf-8"), language="text")
+else:
+    st.caption("No IPs blocked yet. Critical True Positives are auto-blocked, or you can block manually above.")

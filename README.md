@@ -4,6 +4,16 @@ An end-to-end Security Operations Center (SOC) alert triage, stateful correlatio
 
 ---
 
+## 🖥️ Dashboard Preview
+
+### Alert Triage, Live Endpoint Sensor & MITRE ATT&CK Mapping
+![AI SOC Triage Dashboard Overview](docs/dashboard_overview.png)
+
+### Incident Investigation, SOAR Containment & Active Firewall Blocklist
+![SOAR Investigation and Firewall Blocklist](docs/soar_investigation.png)
+
+---
+
 ## 🏗️ System Architecture & Pipeline
 
 ```text

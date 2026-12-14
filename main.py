@@ -10,19 +10,15 @@ from src.database import init_db, is_event_processed, save_alert
 
 load_dotenv()
 
-def run_pipeline():
+
+def process_logs(logs: list[RawSecurityLog]) -> int:
     if not os.getenv("GEMINI_API_KEY"):
-        print("[!] Error: GEMINI_API_KEY is missing in .env")
-        return
+        raise RuntimeError("GEMINI_API_KEY is missing in .env")
 
     init_db()
-    logs_path = Path("sample_data/security_logs.json")
-    raw_items = json.loads(logs_path.read_text(encoding="utf-8"))
+    processed_count = 0
 
-    print(f"[*] Loaded {len(raw_items)} security events. Starting AI Triage...\n")
-
-    for item in raw_items:
-        log = RawSecurityLog(**item)
+    for log in logs:
         if is_event_processed(log.event_id):
             print(f"[=] Skipping {log.event_id} (already processed in DB).")
             continue
@@ -33,11 +29,23 @@ def run_pipeline():
 
         result = analyze_alert(log, intel)
         save_alert(log, intel, result)
+        processed_count += 1
 
         print(f"    Verdict: {result.verdict} | Severity: {result.severity} | Confidence: {result.confidence_score}%")
         print(f"    MITRE ATT&CK: {result.mitre_technique_id} - {result.mitre_technique_name} ({result.mitre_tactic})")
-        print(f"    Saved to SQLite DB.\n")
+        print("    Saved to SQLite DB.\n")
         time.sleep(1.5)
+
+    return processed_count
+
+
+def run_pipeline():
+    logs_path = Path("sample_data/security_logs.json")
+    raw_items = json.loads(logs_path.read_text(encoding="utf-8"))
+    logs = [RawSecurityLog(**item) for item in raw_items]
+    print(f"[*] Loaded {len(logs)} security events. Starting AI Triage...\n")
+    process_logs(logs)
+
 
 if __name__ == "__main__":
     run_pipeline()

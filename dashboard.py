@@ -1,8 +1,9 @@
 import sqlite3
 import pandas as pd
 import streamlit as st
-from main import run_pipeline
+from main import process_logs, run_pipeline
 from src.database import DB_PATH, init_db, update_alert_status
+from src.log_parser import parse_uploaded_file
 
 st.set_page_config(page_title="AI SOC Triage Dashboard", layout="wide")
 init_db()
@@ -11,7 +12,21 @@ st.title("🛡️ AI SOC Triage & Incident Response Dashboard")
 st.caption("Automated Alert Enrichment, MITRE ATT&CK Mapping & SOAR Containment")
 
 with st.sidebar:
-    st.header("⚙️ Ingestion Controls")
+    st.header("📤 Upload Real Logs")
+    uploaded_file = st.file_uploader("Upload JSON or CSV security logs", type=["json", "csv"])
+    if uploaded_file is not None:
+        if st.button("🚀 Analyze Uploaded File", type="primary"):
+            try:
+                logs = parse_uploaded_file(uploaded_file)
+                with st.spinner(f"Analyzing {len(logs)} events with AI..."):
+                    added = process_logs(logs)
+                st.success(f"Done! {added} new alerts analyzed.")
+                st.rerun()
+            except Exception as e:
+                st.error(f"Failed to parse file: {e}")
+
+    st.divider()
+    st.header("⚙️ Demo Controls")
     if st.button("🔄 Run AI Triage on Sample Logs"):
         with st.spinner("Enriching & analyzing logs..."):
             run_pipeline()
@@ -26,7 +41,7 @@ with sqlite3.connect(DB_PATH) as conn:
     df = pd.read_sql_query("SELECT * FROM analyzed_alerts ORDER BY timestamp DESC", conn)
 
 if df.empty:
-    st.warning("No alerts in database yet. Click 'Run AI Triage on Sample Logs' in the sidebar or run `python main.py`.")
+    st.warning("No alerts in database yet. Upload a log file or click 'Run AI Triage on Sample Logs' in the sidebar.")
     st.stop()
 
 col1, col2, col3, col4 = st.columns(4)

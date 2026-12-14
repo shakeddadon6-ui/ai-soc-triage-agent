@@ -5,6 +5,7 @@ import streamlit as st
 from main import BLOCKLIST_PATH, enforce_soar_block, process_logs, run_pipeline
 from src.database import DB_PATH, init_db, update_alert_status
 from src.log_parser import parse_uploaded_file
+from src.report_generator import generate_incident_markdown
 from src.windows_collector import collect_windows_events
 
 st.set_page_config(page_title="AI SOC Triage Dashboard", layout="wide")
@@ -117,6 +118,14 @@ with right:
     if st.button("✅ Mark as False Positive / Closed"):
         update_alert_status(selected_id, "Closed - Benign")
         st.rerun()
+
+    report_md = generate_incident_markdown(row, BLOCKLIST_PATH)
+    st.download_button(
+        label="📥 Download Incident Report (Markdown)",
+        data=report_md,
+        file_name=f"incident_report_{selected_id}.md",
+        mime="text/markdown",
+    )
 
 st.divider()
 st.subheader("🧱 Active SOAR Firewall Blocklist (`firewall_blocklist.txt`)")

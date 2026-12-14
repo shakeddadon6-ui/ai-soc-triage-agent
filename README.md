@@ -1,26 +1,14 @@
-# 🛡️ AI SOC Triage & SOAR Assistant
+# 🛡️ AI SOC Triage & Autonomous SOAR Platform
 
-An automated Tier-1/Tier-2 Security Operations Center (SOC) pipeline that ingests security alerts, enriches indicators of compromise (IoCs) with threat intelligence, maps behaviors to the **MITRE ATT&CK** framework using **Gemini**, and provides an interactive **Streamlit** analyst workbench with one-click **SOAR** containment actions.
+An end-to-end Security Operations Center (SOC) alert triage, stateful correlation, and incident response platform built in Python. Designed to reduce Tier-1/Tier-2 alert fatigue by combining live endpoint telemetry, dynamic log parsing, Threat Intelligence enrichment, historical attack correlation, structured LLM reasoning, and automated firewall containment.
 
-## 📸 Dashboard Preview
+---
 
-![SOC Triage Overview](docs/dashboard-overview.png)
-![Incident Investigation & SOAR Actions](docs/incident-investigation.png)
-
-
-## 🏗️ Architecture
+## 🏗️ System Architecture & Pipeline
 
 ```text
-[Raw Security Logs (JSON)]
-          │
-          ▼
-[Threat Intel Enrichment (AbuseIPDB API / RFC-1918 Filter)]
-          │
-          ▼
-[AI Triage Engine (Gemini + Pydantic Structured Output)]
-          │
-          ├──► MITRE ATT&CK Tactic & Technique Mapping
-          ├──► True Positive vs. False Positive Verdict
-          │
-          ▼
-[SQLite Persistence (soc_alerts.db)] ──► [Streamlit SOC Dashboard & SOAR Actions]
+[ Windows Event Viewer ] ──┐
+[ CSV / JSON Log Upload ] ─┼─► [ Pydantic Normalization ] ─► [ Threat Intel (AbuseIPDB) ]
+[ Sample Telemetry ] ──────┘                                            │
+                                                                        ▼
+[ CISO Incident Report ] ◄── [ SOAR Firewall Blocklist ] ◄── [ Gemini Structured Triage ] ◄── [ Stateful SQLite Correlation ]

@@ -5,6 +5,7 @@ import streamlit as st
 from main import BLOCKLIST_PATH, enforce_soar_block, process_logs, run_pipeline
 from src.database import DB_PATH, init_db, update_alert_status
 from src.log_parser import parse_uploaded_file
+from src.windows_collector import collect_windows_events
 
 st.set_page_config(page_title="AI SOC Triage Dashboard", layout="wide")
 init_db()
@@ -13,10 +14,26 @@ st.title("🛡️ AI SOC Triage & Incident Response Dashboard")
 st.caption("Automated Alert Enrichment, Stateful Correlation, MITRE ATT&CK Mapping & SOAR Containment")
 
 with st.sidebar:
+    st.header("🪟 Live Endpoint Sensor")
+    if st.button("📡 Collect Live Windows Events", type="primary"):
+        try:
+            with st.spinner("Collecting live events from Windows Event Viewer..."):
+                win_logs = collect_windows_events(max_events=5)
+            if not win_logs:
+                st.warning("No recent Windows events returned.")
+            else:
+                with st.spinner(f"Analyzing {len(win_logs)} live Windows events with AI..."):
+                    added = process_logs(win_logs)
+                st.success(f"Collected {len(win_logs)} events ({added} newly analyzed).")
+                st.rerun()
+        except Exception as e:
+            st.error(f"Windows collector error: {e}")
+
+    st.divider()
     st.header("📤 Upload Real Logs")
     uploaded_file = st.file_uploader("Upload JSON or CSV security logs", type=["json", "csv"])
     if uploaded_file is not None:
-        if st.button("🚀 Analyze Uploaded File", type="primary"):
+        if st.button("🚀 Analyze Uploaded File"):
             try:
                 logs = parse_uploaded_file(uploaded_file)
                 with st.spinner(f"Analyzing {len(logs)} events with AI & Correlation Engine..."):
@@ -44,7 +61,7 @@ with sqlite3.connect(DB_PATH) as conn:
     df = pd.read_sql_query("SELECT * FROM analyzed_alerts ORDER BY timestamp DESC", conn)
 
 if df.empty:
-    st.warning("No alerts in database yet. Upload a log file or click 'Run AI Triage on Sample Logs' in the sidebar.")
+    st.warning("No alerts in database yet. Collect Windows events, upload a log file, or run sample logs in the sidebar.")
     st.stop()
 
 col1, col2, col3, col4 = st.columns(4)

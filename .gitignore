@@ -1,4 +1,25 @@
+# Secrets & environment
 .env
-venv/
+.env.*
+!.env.example
+.streamlit/secrets.toml
+
+# Python & virtual environments
 __pycache__/
+*.py[cod]
+venv/
+.venv/
+.pytest_cache/
+
+# Runtime data (operational, generated locally)
 *.db
+*.db-journal
+*.db-wal
+*.db-shm
+firewall_blocklist.txt
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

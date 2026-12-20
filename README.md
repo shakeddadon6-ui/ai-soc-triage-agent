@@ -80,6 +80,21 @@ idempotent.
 - **SOAR containment** (`main.py`) — auto-block of Critical True Positives
   from public IPs; private/loopback addresses are never blocked.
 - **Sample data** (`sample_data/`) — ready-made JSON/CSV events for a demo run.
+- **Detection-as-code export** (`src/detection_export.py`) — turn any triaged
+  alert into deterministic Sigma + YARA rules (status `test`), with
+  attacker-controlled text escaped and credential-looking values redacted.
+  The live demo offers the same export per alert.
+- **MITRE ATT&CK heatmap** (`src/mitre_heatmap.py`) — tactic × technique
+  coverage matrix with counts and worst severity per cell, rendered in the
+  live demo and available as Markdown/HTML for dashboards and reports.
+- **Purple-team simulator** (`src/purple_team.py`) — three scripted synthetic
+  kill-chains scored against triage (detected / missed, honest gaps),
+  playable in the live demo.
+- **Labeled evaluation set** (`sample_data/labeled_alerts.json`,
+  `src/evaluation.py`) — 54 hand-labeled synthetic alerts; CI gates the
+  offline heuristic at precision ≥ 0.85 and recall ≥ 0.85 (currently
+  ≈0.90 / ≈0.93). Worked investigations live in
+  [`docs/case-studies/`](docs/case-studies/).
 
 ## 🚀 Getting Started
 
@@ -198,6 +213,10 @@ Ways to run/host it:
     ├── triage_engine.py        # Gemini structured triage + MITRE mapping
     ├── demo_data.py            # Synthetic events + fictional intel (RFC 5737)
     ├── demo_triage.py          # Offline heuristic triage for demo mode
+    ├── detection_export.py     # Sigma/YARA export from a triaged alert
+    ├── mitre_heatmap.py        # ATT&CK tactic×technique coverage heatmap
+    ├── purple_team.py          # Scripted attack scenarios vs. triage
+    ├── evaluation.py           # Precision/recall on the labeled dataset
     ├── database.py             # SQLite persistence for analyzed alerts
     ├── report_generator.py     # Markdown incident reports
     └── windows_collector.py    # Live Windows Event Viewer collector
@@ -207,7 +226,9 @@ Ways to run/host it:
 
 Unit tests cover the core modules — models, threat-intel fallback, database,
 correlation, log parsing, report generation, SOAR blocking, and demo mode
-(synthetic-data safety, offline guarantees, expected verdicts) — and run
+(synthetic-data safety, offline guarantees, expected verdicts), Sigma/YARA
+export (including injection-safety), the MITRE heatmap, purple-team
+coverage, and a precision/recall gate over 54 labeled synthetic alerts — and run
 **without any API keys** (the Gemini call itself is not exercised):
 
 ```bash

@@ -66,7 +66,40 @@
   .purple-step span { color:#94a3b8; font-size:13px; }
   .purple-head { margin:10px 0; color:#e2e8f0; }
   .export-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  tbody tr.empty-row { opacity:1; transform:none; cursor:default; }
+  tbody tr.empty-row td { color:#94a3b8; font-family:inherit; text-align:center; padding:18px 8px; }
   footer { color:#64748b; font-size:13px; line-height:1.6; }
+  /* Mobile: no horizontal cut-off — alerts become stacked cards with
+     labelled fields and the MITRE heatmap wraps into a grid instead of
+     scrolling sideways off-screen. */
+  @media (max-width:760px){
+    body { padding:20px 12px 36px; overflow-x:hidden; }
+    header h1 { font-size:24px; }
+    .controls button { max-width:100%; white-space:normal; text-align:left; }
+    .metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .metric strong { font-size:24px; }
+    .panel { padding:14px; overflow-x:visible; }
+    table { min-width:0; }
+    table, tbody, tbody tr, tbody td { display:block; width:100%; }
+    thead { display:none; }
+    tbody tr { border:1px solid rgba(56,189,248,.25); border-radius:10px;
+      padding:10px 12px; margin-bottom:10px; }
+    tbody tr.empty-row { border-style:dashed; }
+    tbody td { display:flex; justify-content:space-between; align-items:center;
+      gap:14px; border-bottom:none; padding:4px 0; text-align:right;
+      overflow-wrap:anywhere; }
+    tbody td::before { content:attr(data-label); color:#64748b; font-family:inherit;
+      font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.6px;
+      text-align:left; flex-shrink:0; }
+    tbody tr.empty-row td { display:block; text-align:center; }
+    tbody tr.empty-row td::before { content:none; }
+    .heatmap { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr));
+      overflow-x:visible; }
+    .heat-col { min-width:0; }
+    .heat-cell, .heat-head { overflow-wrap:anywhere; }
+    .blocklist { overflow-wrap:anywhere; }
+    .pipeline b { overflow-wrap:anywhere; }
+  }
   footer a { color:#38bdf8; }
 </style>
 </head>
@@ -106,7 +139,7 @@
     <table>
       <thead><tr><th>Event</th><th>Severity</th><th>Verdict</th><th>Source IP</th>
       <th>Target</th><th>MITRE</th><th>Confidence</th></tr></thead>
-      <tbody id="rows"></tbody>
+      <tbody id="rows"><tr class="empty-row"><td colspan="7">No results yet — press ▶ Run Demo Triage to triage the synthetic alerts.</td></tr></tbody>
     </table>
   </div>
 
@@ -115,16 +148,16 @@
     <div class="detail-grid">
       <div>
         <p id="dHead">Run the demo, then select an alert.</p>
-        <p class="summary" id="dSummary"></p>
-        <p class="action" id="dAction"></p>
+        <p class="summary" id="dSummary" style="display:none"></p>
+        <p class="action" id="dAction" style="display:none"></p>
         <p id="dCorr" style="color:#64748b;font-size:13px"></p>
       </div>
       <div>
         <p id="dSource"></p><p id="dScore"></p><p id="dTarget"></p>
-        <button class="secondary" onclick="downloadReport()">📥 Incident report (.md)</button>
+        <button class="secondary" id="dlReport" disabled onclick="downloadReport()">📥 Incident report (.md)</button>
         <div class="export-row">
-          <button class="secondary" onclick="downloadSigma()">🧬 Sigma rule (.yml)</button>
-          <button class="secondary" onclick="downloadYara()">🧬 YARA rule (.yar)</button>
+          <button class="secondary" id="dlSigma" disabled onclick="downloadSigma()">🧬 Sigma rule (.yml)</button>
+          <button class="secondary" id="dlYara" disabled onclick="downloadYara()">🧬 YARA rule (.yar)</button>
         </div>
       </div>
     </div>
@@ -244,7 +277,12 @@ function triage(log, correlation) {
 
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
+let rowTimers = [];
 function runDemo() {
+  // Replay must start from a clean slate: clear any previous purple-team
+  // result and cancel pending row-reveal timers from the previous run.
+  document.getElementById("purpleOut").innerHTML = "";
+  rowTimers.forEach(clearTimeout); rowTimers = [];
   const seen = {};
   results = LOGS.map(log => {
     const prior = seen[log.source_ip] || 0;
@@ -260,11 +298,13 @@ function runDemo() {
   document.getElementById("mHigh").textContent = results.filter(r=>r.severity==="High"||r.severity==="Critical").length;
   const tbody = document.getElementById("rows");
   tbody.innerHTML = results.map((r,i) =>
-    '<tr data-i="'+i+'" onclick="selectRow('+i+')"><td>'+esc(r.event_id)+'</td>' +
-    '<td><span class="sev sev-'+esc(r.severity)+'">'+esc(r.severity)+'</span></td>' +
-    '<td>'+esc(r.verdict)+'</td><td>'+esc(r.source_ip)+'</td><td>'+esc(r.destination_host)+'</td>' +
-    '<td>'+esc(r.tech)+' '+esc(r.techName)+'</td><td>'+r.confidence+'%</td></tr>').join("");
-  [...tbody.rows].forEach((row,i)=> setTimeout(()=>row.classList.add("show"), 140*i));
+    '<tr data-i="'+i+'" onclick="selectRow('+i+')"><td data-label="Event">'+esc(r.event_id)+'</td>' +
+    '<td data-label="Severity"><span class="sev sev-'+esc(r.severity)+'">'+esc(r.severity)+'</span></td>' +
+    '<td data-label="Verdict">'+esc(r.verdict)+'</td><td data-label="Source IP">'+esc(r.source_ip)+'</td>' +
+    '<td data-label="Target">'+esc(r.destination_host)+'</td>' +
+    '<td data-label="MITRE">'+esc(r.tech)+' '+esc(r.techName)+'</td>' +
+    '<td data-label="Confidence">'+r.confidence+'%</td></tr>').join("");
+  rowTimers = [...tbody.rows].map((row,i)=> setTimeout(()=>row.classList.add("show"), 140*i));
   const blocked = [...new Set(results
     .filter(r=>r.verdict==="True Positive"&&r.severity==="Critical"&&!r.source_ip.startsWith("10."))
     .map(r=>r.source_ip+" | "+r.timestamp+" | "+r.event_id+" ("+r.tech+")"))];
@@ -282,8 +322,11 @@ function selectRow(i) {
     "<b>"+esc(r.event_id)+"</b> · Verdict <b>"+esc(r.verdict)+"</b> · Severity <b>"+esc(r.severity)+
     "</b> · Confidence <b>"+r.confidence+"%</b><br>MITRE ATT&amp;CK <b>"+esc(r.tech)+"</b> — "+
     esc(r.techName)+" ("+esc(r.tactic)+")";
-  document.getElementById("dSummary").textContent = r.summary;
-  document.getElementById("dAction").textContent = "Recommended action: " + r.action;
+  const summaryEl = document.getElementById("dSummary");
+  summaryEl.textContent = r.summary; summaryEl.style.display = "";
+  const actionEl = document.getElementById("dAction");
+  actionEl.textContent = "Recommended action: " + r.action; actionEl.style.display = "";
+  ["dlReport","dlSigma","dlYara"].forEach(id => document.getElementById(id).disabled = false);
   document.getElementById("dCorr").textContent = "Correlation: " + r.correlation;
   document.getElementById("dSource").innerHTML = "Source IP: <b>"+esc(r.source_ip)+"</b> ("+esc(r.country)+", synthetic)";
   document.getElementById("dScore").innerHTML = "Demo abuse score: <b>"+r.abuse+"/100</b>";
@@ -460,7 +503,8 @@ function runPurple(id) {
     "</p>" + rows;
 }
 
-runDemo();
+// No auto-run on load: results appear only after the user presses
+// Run Demo Triage (or arrives via the Radar handoff below).
 
 // ----- Radar -> SOC handoff -------------------------------------------------
 // 3D Cyber Radar exports a suspicious event as ?radar_event=<base64url JSON>

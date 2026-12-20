@@ -73,38 +73,31 @@ PowerShell, and phishing.
   as the compose file expects. Certificates and keys are **never** committed
   to this repository.
 
-## Configuration — secrets stay out of git
+## Configuration — documented lab-only password, no hash step
 
-The compose file contains **no passwords**. Every credential is an
-environment placeholder that fails fast when unset:
-
-```bash
-cd lab
-cp .env.example .env   # if you create one locally; never commit it
-```
-
-Set at minimum, in your shell or a local uncommitted `.env`:
-
-```bash
-export WAZUH_INDEXER_PASSWORD='choose-a-strong-local-password'
-export WAZUH_DASHBOARD_PASSWORD='choose-another-strong-local-password'
-export WAZUH_API_PASSWORD='choose-a-third-strong-local-password'
-```
-
-Use long, unique, lab-only passwords. Do not reuse a real password here, and
-do not paste real credentials into issues, screenshots, or commits.
+All published ports bind to `127.0.0.1` only. The lab uses one documented
+lab-only password, `LabPass123!`, for the indexer `admin`/`kibanaserver`
+users (precomputed bcrypt hashes in
+`config/wazuh_indexer/internal_users.yml`), the dashboard, filebeat and the
+manager API. No `.env`, environment variables or manual hashing are needed.
+This is not a real secret: never expose the ports, never reuse the password,
+and do not paste real credentials into issues, screenshots, or commits.
+First run only, generate local certificates:
+`docker compose -f generate-indexer-certs.yml run --rm generator`.
+If a previous broken run exists, reset with `docker compose down -v` so the
+indexer re-initializes its security index from the precomputed hashes.
 
 ## Run
 
 ```bash
 cd lab
-docker compose config        # validates placeholders and port bindings
+docker compose config        # validates port bindings
 docker compose up -d
 docker compose ps
 docker compose logs -f wazuh.manager
 ```
 
-Then open the dashboard at <http://127.0.0.1:5601> **on the Docker host
+Then open the dashboard at <https://localhost:8443> (log in as `admin` / `LabPass123!`) **on the Docker host
 itself**. All published ports bind to `127.0.0.1` only (see the compose
 file); reaching the lab from another machine is intentionally not supported
 by this configuration. If you need remote access, put the host behind your

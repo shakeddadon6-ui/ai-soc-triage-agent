@@ -1,6 +1,7 @@
 ---
-# This is the internal user database
-# The hash value is a bcrypt hash and can be generated with plugin/tools/hash.sh
+# Internal users for the LOCALHOST-ONLY learning lab.
+# admin and kibanaserver hashes below are precomputed bcrypt for the documented
+# lab-only password LabPass123! (not a real secret; never reuse, never expose ports).
 
 _meta:
   type: "internalusers"
@@ -11,14 +12,14 @@ _meta:
 ## Demo users
 
 admin:
-  hash: "$2y$12$K/SpwjtB.wOHJ/Nc6GVRDuc1h0rM1DfvziFRNPtk27P.c4yDr9njO"
+  hash: "$2a$12$crmCjRzkKXJEC1Rl/4tiw.fQgpIKsH3Xrv1XqRJ/DPiSIJ9LOEGZq"
   reserved: true
   backend_roles:
   - "admin"
   description: "Demo admin user"
 
 kibanaserver:
-  hash: "$2a$12$4AcgAt3xwOWadA5s5blL6ev39OXDNhmOesEoo33eZtrq2N0YrU3H."
+  hash: "$2a$12$1Rg3TvuwSNuX4vPUzZfgZ.AFU7w/4kujAMK/t8yT6oKHL64l37okK"
   reserved: true
   description: "Demo kibanaserver user"
 

@@ -2,8 +2,10 @@
 
 > **Honest scope:** This is a documented, reproducible **lab design** for learning
 > detection engineering and SOC triage. It is not a production deployment, it
-> contains no real telemetry, and every address, account, and event referenced
-> in the companion write-ups is synthetic. Run it only on hardware and virtual
+> the companion write-ups use synthetic events. The stack itself was really
+> run on the author's Windows PC on 2026-12-20 — see
+> [`REAL-RUN-2026-12-20.md`](REAL-RUN-2026-12-20.md) for what ran, the 187
+> dashboard alerts observed, and the honest limits (no endpoint agent yet). Run it only on hardware and virtual
 > machines you own.
 
 This lab complements the AI SOC Triage platform in the repository root: Wazuh

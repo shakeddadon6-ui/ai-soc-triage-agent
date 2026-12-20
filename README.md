@@ -417,7 +417,11 @@ change introduces a false positive. Details in
 
 Beyond the triage platform, this repository documents a hands-on SOC lab and
 worked investigations, so the detections behind the alerts can be built,
-simulated, and reviewed end to end. Everything is synthetic and lab-scoped:
+simulated, and reviewed end to end. The Wazuh stack was really run on the
+author's Windows PC on 2026-12-20 (manager, indexer and dashboard up, 187
+alerts in 24h, no endpoint agent enrolled yet — see
+[`lab/REAL-RUN-2026-12-20.md`](lab/REAL-RUN-2026-12-20.md)). Write-up
+events remain synthetic and lab-scoped:
 documentation IP ranges, `.invalid` / `.example` domains, harmless marker
 payloads, and no malware.
 
@@ -427,6 +431,7 @@ secrets, a balanced Sysmon configuration, safe malware-free attack
 simulations, Wazuh + Sigma detection rules, and Microsoft Sentinel KQL
 equivalents of the same detections:
 
+- [Real run record, 2026-12-20](lab/REAL-RUN-2026-12-20.md) — full stack on a Windows PC, honest limits, next controlled alert
 - [Lab guide & architecture](lab/README.md) — mermaid diagram, run/teardown, safety rules
 - [Docker Compose stack](lab/docker-compose.yml) · [Sysmon configuration](lab/sysmonconfig.xml)
 - [Controlled attack simulation](lab/attack-simulation.md) — brute-force, PowerShell, and phishing shapes without malware

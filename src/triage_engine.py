@@ -1,8 +1,5 @@
 import os
 import time
-from google import genai
-from google.genai import types
-from google.genai.errors import APIError
 from src.models import RawSecurityLog, ThreatIntelReport, TriageResult
 
 
@@ -11,6 +8,12 @@ def analyze_alert(
     intel: ThreatIntelReport,
     correlation_context: str = "No correlated prior activity.",
 ) -> TriageResult:
+    # Imported lazily so demo mode (and the test suite) runs without the
+    # google-genai package or any API key installed.
+    from google import genai
+    from google.genai import types
+    from google.genai.errors import APIError
+
     client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
     usage_type = getattr(intel, "usage_type", "Unknown")

@@ -6,47 +6,56 @@ from main import BLOCKLIST_PATH, enforce_soar_block, process_logs, run_pipeline
 from src.database import DB_PATH, init_db, update_alert_status
 from src.log_parser import parse_uploaded_file
 from src.report_generator import generate_incident_markdown
+from src.demo_triage import is_demo_mode
 from src.windows_collector import collect_windows_events
+
+DEMO = is_demo_mode()
 
 st.set_page_config(page_title="AI SOC Triage Dashboard", layout="wide")
 init_db()
 
 st.title("🛡️ AI SOC Triage & Incident Response Dashboard")
 st.caption("Automated Alert Enrichment, Stateful Correlation, MITRE ATT&CK Mapping & SOAR Containment")
+if DEMO:
+    st.info(
+        "🧪 **Demo mode** — synthetic events, offline heuristic triage, no API keys, "
+        "no network calls. Set `GEMINI_API_KEY` (and unset `SOC_DEMO_MODE`) for live AI triage."
+    )
 
 with st.sidebar:
-    st.header("🪟 Live Endpoint Sensor")
-    if st.button("📡 Collect Live Windows Events", type="primary"):
-        try:
-            with st.spinner("Collecting live events from Windows Event Viewer..."):
-                win_logs = collect_windows_events(max_events=5)
-            if not win_logs:
-                st.warning("No recent Windows events returned.")
-            else:
-                with st.spinner(f"Analyzing {len(win_logs)} live Windows events with AI..."):
-                    added = process_logs(win_logs)
-                st.success(f"Collected {len(win_logs)} events ({added} newly analyzed).")
-                st.rerun()
-        except Exception as e:
-            st.error(f"Windows collector error: {e}")
-
-    st.divider()
-    st.header("📤 Upload Real Logs")
-    uploaded_file = st.file_uploader("Upload JSON or CSV security logs", type=["json", "csv"])
-    if uploaded_file is not None:
-        if st.button("🚀 Analyze Uploaded File"):
+    if not DEMO:
+        st.header("🪟 Live Endpoint Sensor")
+        if st.button("📡 Collect Live Windows Events", type="primary"):
             try:
-                logs = parse_uploaded_file(uploaded_file)
-                with st.spinner(f"Analyzing {len(logs)} events with AI & Correlation Engine..."):
-                    added = process_logs(logs)
-                st.success(f"Done! {added} new alerts analyzed.")
-                st.rerun()
+                with st.spinner("Collecting live events from Windows Event Viewer..."):
+                    win_logs = collect_windows_events(max_events=5)
+                if not win_logs:
+                    st.warning("No recent Windows events returned.")
+                else:
+                    with st.spinner(f"Analyzing {len(win_logs)} live Windows events with AI..."):
+                        added = process_logs(win_logs)
+                    st.success(f"Collected {len(win_logs)} events ({added} newly analyzed).")
+                    st.rerun()
             except Exception as e:
-                st.error(f"Failed to parse file: {e}")
+                st.error(f"Windows collector error: {e}")
+
+        st.divider()
+        st.header("📤 Upload Real Logs")
+        uploaded_file = st.file_uploader("Upload JSON or CSV security logs", type=["json", "csv"])
+        if uploaded_file is not None:
+            if st.button("🚀 Analyze Uploaded File"):
+                try:
+                    logs = parse_uploaded_file(uploaded_file)
+                    with st.spinner(f"Analyzing {len(logs)} events with AI & Correlation Engine..."):
+                        added = process_logs(logs)
+                    st.success(f"Done! {added} new alerts analyzed.")
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"Failed to parse file: {e}")
 
     st.divider()
     st.header("⚙️ Demo Controls")
-    if st.button("🔄 Run AI Triage on Sample Logs"):
+    if st.button("🔄 Run Demo Triage on Synthetic Logs" if DEMO else "🔄 Run AI Triage on Sample Logs"):
         with st.spinner("Enriching & analyzing logs..."):
             run_pipeline()
         st.rerun()
@@ -111,7 +120,7 @@ with right:
     st.markdown(f"**Current Status:** `{row['status']}`")
 
     if st.button("🚫 Block IP & Isolate Host (SOAR)", type="primary"):
-        enforce_soar_block(row["source_ip"], f"{selected_id} (Manual Analyst Block)")
+        enforce_soar_block(row["source_ip"], f"{selected_id} (Manual Analyst Block)", simulate=DEMO)
         update_alert_status(selected_id, "Contained - IP Blocked")
         st.rerun()
 

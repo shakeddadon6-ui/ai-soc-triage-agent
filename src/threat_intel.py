@@ -12,7 +12,9 @@ def check_ip_reputation(ip_address: str) -> ThreatIntelReport:
             total_reports=0
         )
 
-    api_key = os.getenv("ABUSEIPDB_API_KEY")
+    # Demo mode is fully offline: never call AbuseIPDB, even if a key exists.
+    demo = os.getenv("SOC_DEMO_MODE", "").strip().lower() in ("1", "true", "yes", "on")
+    api_key = None if demo else os.getenv("ABUSEIPDB_API_KEY")
     if api_key:
         try:
             response = requests.get(

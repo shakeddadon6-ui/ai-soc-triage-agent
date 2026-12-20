@@ -337,3 +337,30 @@ and pull request.
   heuristic illustrations, not AI analysis.
 - AI verdicts are decision support for an analyst, not a replacement for one:
   review Critical findings before acting on them outside this demo.
+## 🧪 Lab & Incident Write-ups
+
+Beyond the triage platform, this repository documents a hands-on SOC lab and
+worked investigations, so the detections behind the alerts can be built,
+simulated, and reviewed end to end. Everything is synthetic and lab-scoped:
+documentation IP ranges, `.invalid` / `.example` domains, harmless marker
+payloads, and no malware.
+
+**SIEM lab** ([`lab/`](lab/README.md)) — a documented single-node Wazuh stack
+(manager, indexer, dashboard) with localhost-only ports and environment-only
+secrets, a balanced Sysmon configuration, safe malware-free attack
+simulations, Wazuh + Sigma detection rules, and Microsoft Sentinel KQL
+equivalents of the same detections:
+
+- [Lab guide & architecture](lab/README.md) — mermaid diagram, run/teardown, safety rules
+- [Docker Compose stack](lab/docker-compose.yml) · [Sysmon configuration](lab/sysmonconfig.xml)
+- [Controlled attack simulation](lab/attack-simulation.md) — brute-force, PowerShell, and phishing shapes without malware
+- [Detection rules (Wazuh + Sigma)](lab/detection-rules.md) · [Sentinel KQL](lab/sentinel-kql.md)
+
+**Incident write-ups** ([`docs/incidents/`](docs/incidents/)) — full analyst
+investigations built on the lab simulations, each with summary, timeline,
+labelled synthetic evidence, IOCs, MITRE ATT&CK mapping, verdict,
+containment, escalation criteria, and lessons learned:
+
+1. [Brute force against a lab account](docs/incidents/01-brute-force.md) — failure burst, then success (T1110.001 → T1078)
+2. [Suspicious encoded PowerShell](docs/incidents/02-suspicious-powershell.md) — flags detect, decode decides (T1059.001 / T1027)
+3. [Phishing-shaped delivery and execution](docs/incidents/03-phishing.md) — headers, file drop, shell, DNS (T1566 / T1204.002)

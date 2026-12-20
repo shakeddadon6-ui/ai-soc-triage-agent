@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Sysmon configuration for the SOC home lab (see lab/README.md).
+
+  Design goals:
+    * Balanced visibility for detection practice: process creation with full
+      command lines, network connections, file creation in sensitive paths,
+      registry Run-key persistence, DNS queries, and process access.
+    * Low noise: common Windows noise sources are excluded, and DNS reverse
+      lookups are disabled so queries stay attributable.
+    * Lab only: install on the isolated lab VM you own
+      (Sysmon64.exe -accepteula -i sysmonconfig.xml). Review and tune before
+      any use beyond the lab; a production fleet needs its own baseline.
+
+  Schema version tracks the Sysmon release this file was documented against;
+  Sysmon accepts older schema versions and upgrades them in memory.
+-->
+<Sysmon schemaversion="4.90">
+  <!-- SHA256 only: enough for triage, cheaper than hashing with every algorithm. -->
+  <HashAlgorithms>SHA256</HashAlgorithms>
+  <!-- Do not resolve IPs back to names; keep the original query as evidence. -->
+  <DnsLookup>false</DnsLookup>
+  <!-- Check revocation for signed images when the lab VM has network access. -->
+  <CheckRevocation/>
+
+  <EventFiltering>
+    <!-- Event 1: ProcessCreate — the backbone of endpoint triage.
+         Log everything except a short list of very noisy system binaries,
+         so encoded PowerShell, LOLBins, and odd parent/child pairs are kept. -->
+    <RuleGroup name="ProcessCreate" groupRelation="or">
+      <ProcessCreate onmatch="exclude">
+        <Image condition="is">C:\Windows\System32\conhost.exe</Image>
+        <Image condition="is">C:\Windows\System32\RuntimeBroker.exe</Image>
+        <Image condition="is">C:\Windows\System32\SearchProtocolHost.exe</Image>
+        <Image condition="is">C:\Windows\System32\SearchFilterHost.exe</Image>
+        <Image condition="is">C:\Windows\System32\backgroundTaskHost.exe</Image>
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- Event 3: NetworkConnect — who talked to whom.
+         Include scripting hosts and shells explicitly; exclude routine
+         Windows service chatter to keep the lab signal readable. -->
+    <RuleGroup name="NetworkConnect" groupRelation="or">
+      <NetworkConnect onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
+        <Image condition="end with">\wscript.exe</Image>
+        <Image condition="end with">\cscript.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+        <Image condition="end with">\rundll32.exe</Image>
+        <Image condition="end with">\regsvr32.exe</Image>
+        <Image condition="end with">\certutil.exe</Image>
+        <Image condition="end with">\bitsadmin.exe</Image>
+        <DestinationPort condition="is">4444</DestinationPort>
+        <DestinationPort condition="is">1337</DestinationPort>
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- Event 11: FileCreate — drops in user-writable and startup locations. -->
+    <RuleGroup name="FileCreate" groupRelation="or">
+      <FileCreate onmatch="include">
+        <TargetFilename condition="contains">\AppData\Local\Temp\</TargetFilename>
+        <TargetFilename condition="contains">\AppData\Roaming\</TargetFilename>
+        <TargetFilename condition="contains">\Users\Public\</TargetFilename>
+        <TargetFilename condition="contains">\Start Menu\Programs\Startup\</TargetFilename>
+        <TargetFilename condition="end with">.ps1</TargetFilename>
+        <TargetFilename condition="end with">.vbs</TargetFilename>
+        <TargetFilename condition="end with">.js</TargetFilename>
+        <TargetFilename condition="end with">.hta</TargetFilename>
+        <TargetFilename condition="end with">.bat</TargetFilename>
+        <TargetFilename condition="end with">.scr</TargetFilename>
+      </FileCreate>
+    </RuleGroup>
+
+    <!-- Events 12/13: RegistryEvent — classic Run/RunOnce persistence. -->
+    <RuleGroup name="RegistryEvent" groupRelation="or">
+      <RegistryEvent onmatch="include">
+        <TargetObject condition="contains">\CurrentVersion\Run</TargetObject>
+        <TargetObject condition="contains">\CurrentVersion\RunOnce</TargetObject>
+        <TargetObject condition="contains">\Winlogon\Shell</TargetObject>
+        <TargetObject condition="contains">\Winlogon\Userinit</TargetObject>
+      </RegistryEvent>
+    </RuleGroup>
+
+    <!-- Event 10: ProcessAccess — credential-theft shaped access to LSASS.
+         This only logs; it does not block. Any hit in the lab is a finding. -->
+    <RuleGroup name="ProcessAccess" groupRelation="or">
+      <ProcessAccess onmatch="include">
+        <TargetImage condition="end with">\lsass.exe</TargetImage>
+      </ProcessAccess>
+    </RuleGroup>
+
+    <!-- Event 22: DnsQuery — keep queries from shells/script hosts and any
+         query that looks like tunneling (very long first label handled in
+         the SIEM rule, not here, to avoid dropping evidence). -->
+    <RuleGroup name="DnsQuery" groupRelation="or">
+      <DnsQuery onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Image condition="end with">\pwsh.exe</Image>
+        <Image condition="end with">\cmd.exe</Image>
+        <Image condition="end with">\wscript.exe</Image>
+        <Image condition="end with">\cscript.exe</Image>
+        <Image condition="end with">\mshta.exe</Image>
+      </DnsQuery>
+    </RuleGroup>
+
+    <!-- Event 7: ImageLoad — unsigned DLLs loaded by shells/script hosts.
+         Kept narrow on purpose; ImageLoad is the noisiest Sysmon event. -->
+    <RuleGroup name="ImageLoad" groupRelation="or">
+      <ImageLoad onmatch="include">
+        <Image condition="end with">\powershell.exe</Image>
+        <Signed condition="is">false</Signed>
+      </ImageLoad>
+    </RuleGroup>
+  </EventFiltering>
+</Sysmon>

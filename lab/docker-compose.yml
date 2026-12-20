@@ -1,0 +1,114 @@
+# Single-node Wazuh lab stack — learning use only, NOT production.
+#
+# Security posture of this file:
+#   * No passwords are stored here. Every credential is an environment
+#     placeholder (${VAR:?message}) that fails fast when unset.
+#   * Every published port binds to 127.0.0.1 only. The dashboard and APIs
+#     are reachable from the Docker host itself, not from the LAN/internet.
+#   * TLS certificates are generated locally with the upstream Wazuh
+#     tooling and mounted read-only; never commit certs or keys.
+#
+# Before first run:
+#   1. Generate certificates for your Wazuh version (upstream docs:
+#      "Wazuh Docker deployment" -> certificate creation) into ./certs/.
+#   2. Export strong, unique, lab-only passwords (see lab/README.md).
+#   3. Pin/verify image tags against the current upstream release; the
+#      tags below are the versions this lab was documented against.
+#
+# Teardown: `docker compose down` (keep data) or `docker compose down -v`
+# (delete lab volumes permanently).
+
+name: soc-lab
+
+services:
+  wazuh.indexer:
+    image: wazuh/wazuh-indexer:4.9.2
+    hostname: wazuh.indexer
+    restart: unless-stopped
+    environment:
+      # Placeholder only — supplied from the operator's environment/.env.
+      - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - wazuh-indexer-data:/var/lib/wazuh-indexer
+      # Locally generated certificates (git-ignored, read-only mount).
+      - ./certs:/usr/share/wazuh-indexer/certs:ro
+    ports:
+      # Indexer API — localhost only.
+      - "127.0.0.1:9200:9200"
+    networks:
+      - soc-lab-net
+
+  wazuh.manager:
+    image: wazuh/wazuh-manager:4.9.2
+    hostname: wazuh.manager
+    restart: unless-stopped
+    depends_on:
+      - wazuh.indexer
+    environment:
+      - INDEXER_URL=https://wazuh.indexer:9200
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=${WAZUH_INDEXER_PASSWORD:?Set WAZUH_INDEXER_PASSWORD in your environment (lab-only password, never commit it)}
+      - FILEBEAT_SSL_VERIFICATION_MODE=full
+      - SSL_CERTIFICATE_AUTHORITIES=/etc/ssl/root-ca.pem
+      - SSL_CERTIFICATE=/etc/ssl/filebeat.pem
+      - SSL_KEY=/etc/ssl/filebeat-key.pem
+      - API_USERNAME=wazuh-wui
+      - API_PASSWORD=${WAZUH_API_PASSWORD:?Set WAZUH_API_PASSWORD in your environment (lab-only password, never commit it)}
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - wazuh-manager-data:/var/ossec/data
+      - wazuh-manager-logs:/var/ossec/logs
+      - ./certs:/etc/ssl:ro
+    ports:
+      # Agent enrollment / events / syslog / API — localhost only.
+      # Agents on the isolated lab network should reach the manager via
+      # the host's lab-network address; do not widen these bindings to
+      # 0.0.0.0 on an internet-facing host.
+      - "127.0.0.1:1514:1514"
+      - "127.0.0.1:1515:1515"
+      - "127.0.0.1:514:514/udp"
+      - "127.0.0.1:55000:55000"
+    networks:
+      - soc-lab-net
+
+  wazuh.dashboard:
+    image: wazuh/wazuh-dashboard:4.9.2
+    hostname: wazuh.dashboard
+    restart: unless-stopped
+    depends_on:
+      - wazuh.indexer
+      - wazuh.manager
+    environment:
+      - INDEXER_USERNAME=admin
+      - INDEXER_PASSWORD=${WAZUH_INDEXER_PASSWORD:?Set WAZUH_INDEXER_PASSWORD in your environment (lab-only password, never commit it)}
+      - WAZUH_API_URL=https://wazuh.manager
+      - DASHBOARD_USERNAME=kibanaserver
+      - DASHBOARD_PASSWORD=${WAZUH_DASHBOARD_PASSWORD:?Set WAZUH_DASHBOARD_PASSWORD in your environment (lab-only password, never commit it)}
+      - API_USERNAME=wazuh-wui
+      - API_PASSWORD=${WAZUH_API_PASSWORD:?Set WAZUH_API_PASSWORD in your environment (lab-only password, never commit it)}
+    volumes:
+      - ./certs:/usr/share/wazuh-dashboard/certs:ro
+    ports:
+      # Dashboard UI — localhost only: http://127.0.0.1:5601
+      - "127.0.0.1:5601:5601"
+    networks:
+      - soc-lab-net
+
+volumes:
+  wazuh-indexer-data:
+  wazuh-manager-data:
+  wazuh-manager-logs:
+
+networks:
+  soc-lab-net:
+    driver: bridge

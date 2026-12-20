@@ -162,6 +162,17 @@ idempotent.
   rate-limit/unavailable responses.
 - **SOAR containment** (`main.py`) — auto-block of Critical True Positives
   from public IPs; private/loopback addresses are never blocked.
+- **Human approval gate + signed audit ledger** (`src/approval_gate.py`) —
+  with `SOC_REQUIRE_APPROVAL=1`, containment is never executed by the
+  automation alone: a named human must explicitly approve each action, and
+  every request/approval/execution/rollback is appended to a hash-chained
+  ledger signed with HMAC-SHA256 (key from `SOC_AUDIT_HMAC_KEY` env only;
+  no key = fail-closed, nothing is blocked). See
+  [Approval gate](#-human-approval-gate--audit-ledger).
+- **Detection pack** (`detections/`) — 10 Sigma rules (MITRE ATT&CK tags,
+  `falsepositives` on every rule) with labeled attack/benign test events
+  and a false-positive measurement harness. See
+  [Detection pack](#-detection-pack-sigma).
 - **Sample data** (`sample_data/`) — ready-made JSON/CSV events for a demo run.
 - **Detection-as-code export** (`src/detection_export.py`) — turn any triaged
   alert into deterministic Sigma + YARA rules (status `test`), with
@@ -288,6 +299,7 @@ Ways to run/host it:
 ├── requirements.txt
 ├── .env.example                # GEMINI_API_KEY / ABUSEIPDB_API_KEY placeholders
 ├── sample_data/                # Demo JSON/CSV security events
+├── detections/                 # Sigma detection pack + labeled test events
 ├── docs/                       # Dashboard screenshots
 ├── tests/                      # Unit tests (no API keys needed)
 └── src/
@@ -305,7 +317,9 @@ Ways to run/host it:
     ├── evaluation.py           # Precision/recall on the labeled dataset
     ├── database.py             # SQLite persistence for analyzed alerts
     ├── report_generator.py     # Markdown incident reports
-    └── windows_collector.py    # Live Windows Event Viewer collector
+    ├── windows_collector.py    # Live Windows Event Viewer collector
+    ├── approval_gate.py        # Human approval gate + HMAC audit ledger
+    └── detection_pack.py       # Sigma pack loader/evaluator + FP measurement
 ```
 
 ## 🧪 Tests & CI
@@ -314,7 +328,7 @@ Unit tests cover the core modules — models, threat-intel fallback, database,
 correlation, log parsing, report generation, SOAR blocking, and demo mode
 (synthetic-data safety, offline guarantees, expected verdicts), Sigma/YARA
 export (including injection-safety), the MITRE heatmap, purple-team
-coverage, and a precision/recall gate over 54 labeled synthetic alerts — and run
+coverage, the approval gate (fail-closed without an HMAC key, hash-chain/HMAC tamper detection, rollback), the Sigma detection pack (zero false positives on labeled benign events), and a precision/recall gate over 54 labeled synthetic alerts — and run
 **without any API keys** (the Gemini call itself is not exercised):
 
 ```bash
@@ -323,6 +337,67 @@ python -m unittest discover -s tests -v
 
 GitHub Actions (`.github/workflows/ci.yml`) runs the same suite on every push
 and pull request.
+
+## 🔐 Human Approval Gate & Audit Ledger
+
+Auto-blocking is convenient in a demo and dangerous in production. With
+`SOC_REQUIRE_APPROVAL=1` the SOAR containment in `main.py` routes through
+`src/approval_gate.py` instead:
+
+1. **Request** — triage requests a containment action (e.g. `block_ip`).
+2. **Explicit human approval** — a named approver must approve; anonymous
+   or automatic approval is rejected. In an interactive terminal the
+   operator is prompted to type their name (empty input denies); in
+   non-interactive runs the request stays **pending** and nothing executes.
+3. **Execute** — only an approved action runs; executing a pending/denied
+   action is refused and the refusal itself is audited.
+4. **Rollback** — an executed block can be rolled back by a named operator
+   with a reason; the blocklist line is removed and the rollback recorded.
+
+Every step is appended to an audit ledger (`audit_ledger.jsonl`,
+git-ignored). Each record contains the SHA-256 hash of the previous
+record (hash chain) and an HMAC-SHA256 signature over its own hash, so
+editing, deleting or reordering history is detectable via
+`AuditLedger.verify()`. Gate state is rebuilt by replaying the ledger,
+so pending actions survive restarts.
+
+The HMAC key comes **only** from the `SOC_AUDIT_HMAC_KEY` environment
+variable — never from code, never logged, never written to the ledger.
+Without a key the gate **fails closed**: it refuses to open and no
+containment happens. Generate one locally and keep it in your secret
+manager / local `.env`:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+SOC_REQUIRE_APPROVAL=1 SOC_AUDIT_HMAC_KEY=<from-your-secret-store> python main.py
+```
+
+The gate is off by default so the synthetic public demo keeps its
+simulated auto-block behaviour; enable it for any real deployment.
+
+## 🎯 Detection Pack (Sigma)
+
+`detections/` ships 10 Sigma rules with labeled test data and a
+false-positive measurement harness:
+
+- `detections/sigma/*.yml` — rules covering encoded PowerShell
+  (T1059.001), LSASS credential dumping (T1003.001), Run-key persistence
+  (T1547.001), SSH brute force (T1110.001), AWS console login without MFA
+  (T1078.004), shadow-copy deletion (T1490), non-standard-port C2 (T1571),
+  ransom notes (T1486), certutil download (T1105) and Security log
+  clearing (T1070.001). Every rule has MITRE ATT&CK tags and a
+  `falsepositives` section.
+- `detections/tests/*.json` — per rule, synthetic attack events that must
+  fire and benign near-miss events that must not.
+- `python -m detections.evaluate` — prints TP/FP/FN/TN per rule plus
+  precision, recall and the benign false-positive rate, and exits
+  non-zero on any false positive or missed attack (`--json` for
+  machine-readable output).
+
+The same measurement runs in the unit suite
+(`tests/test_detection_pack.py`), so the existing CI fails if a rule
+change introduces a false positive. Details in
+[`detections/README.md`](detections/README.md).
 
 ## 🔒 Security Notes & Limitations
 
@@ -333,6 +408,7 @@ and pull request.
   logic; wiring it into an actual firewall/EDR is left to the operator.
 - Without an AbuseIPDB key, threat intel comes from a small built-in mock
   dataset — fine for demos, not for real decisions.
+- With `SOC_REQUIRE_APPROVAL=1`, containment requires explicit named human approval and a signed audit ledger; the HMAC key lives only in `SOC_AUDIT_HMAC_KEY` (environment), and without it the gate fails closed. `audit_ledger.jsonl` is git-ignored.
 - Demo mode never touches the network or real telemetry, and its verdicts are
   heuristic illustrations, not AI analysis.
 - AI verdicts are decision support for an analyst, not a replacement for one:

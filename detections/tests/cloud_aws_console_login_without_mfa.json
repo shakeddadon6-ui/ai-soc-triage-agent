@@ -1,0 +1,31 @@
+{
+  "rule": "cloud_aws_console_login_without_mfa",
+  "attack": [
+    {
+      "eventName": "ConsoleLogin",
+      "responseElements.ConsoleLogin": "Success",
+      "additionalEventData.MFAUsed": "No",
+      "userIdentity.userName": "deploy"
+    },
+    {
+      "eventName": "ConsoleLogin",
+      "responseElements.ConsoleLogin": "Success",
+      "additionalEventData.MFAUsed": "No",
+      "userIdentity.userName": "root"
+    }
+  ],
+  "benign": [
+    {
+      "eventName": "ConsoleLogin",
+      "responseElements.ConsoleLogin": "Success",
+      "additionalEventData.MFAUsed": "Yes",
+      "userIdentity.userName": "analyst"
+    },
+    {
+      "eventName": "ConsoleLogin",
+      "responseElements.ConsoleLogin": "Failure",
+      "additionalEventData.MFAUsed": "No",
+      "userIdentity.userName": "deploy"
+    }
+  ]
+}

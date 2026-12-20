@@ -1,0 +1,25 @@
+title: Certutil Download of Remote File
+id: d8b48fc7-2601-428a-8a51-1b33023d5ced
+status: test
+description: Detects certutil used to download a remote file (LOLBin abuse for payload delivery).
+references:
+    - https://attack.mitre.org/
+author: Shaked Dadon
+date: 2026-12-20
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        Image|endswith: '\certutil.exe'
+    selection_cmd:
+        CommandLine|contains:
+            - '-urlcache'
+            - '-verifyctl'
+    condition: selection_img and selection_cmd
+falsepositives:
+    - PKI administrators fetching CRLs or certificates with certutil
+level: high
+tags:
+    - attack.command_and_control
+    - attack.t1105

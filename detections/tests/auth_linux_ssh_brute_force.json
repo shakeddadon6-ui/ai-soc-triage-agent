@@ -1,0 +1,31 @@
+{
+  "rule": "auth_linux_ssh_brute_force",
+  "attack": [
+    {
+      "EventType": "ssh_auth_failure",
+      "FailedAttempts": 47,
+      "SourceIp": "203.0.113.45",
+      "User": "root"
+    },
+    {
+      "EventType": "ssh_auth_failure",
+      "FailedAttempts": 12,
+      "SourceIp": "198.51.100.7",
+      "User": "admin"
+    }
+  ],
+  "benign": [
+    {
+      "EventType": "ssh_auth_failure",
+      "FailedAttempts": 2,
+      "SourceIp": "192.0.2.10",
+      "User": "analyst"
+    },
+    {
+      "EventType": "ssh_auth_success",
+      "FailedAttempts": 0,
+      "SourceIp": "192.0.2.10",
+      "User": "analyst"
+    }
+  ]
+}

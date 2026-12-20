@@ -1,0 +1,27 @@
+{
+  "rule": "win_security_event_log_cleared",
+  "attack": [
+    {
+      "EventID": 1102,
+      "Channel": "Security",
+      "User": "CORP\\admin"
+    },
+    {
+      "EventID": 1102,
+      "Channel": "Security",
+      "User": "SYSTEM"
+    }
+  ],
+  "benign": [
+    {
+      "EventID": 4624,
+      "Channel": "Security",
+      "User": "CORP\\analyst"
+    },
+    {
+      "EventID": 1102,
+      "Channel": "Application",
+      "User": "CORP\\admin"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "rule": "file_event_win_ransomware_note",
+  "attack": [
+    {
+      "TargetFilename": "C:\\Users\\analyst\\Documents\\DECRYPT_YOUR_FILES.txt",
+      "Image": "C:\\Temp\\locker.exe"
+    },
+    {
+      "TargetFilename": "C:\\Users\\analyst\\Desktop\\HOW_TO_RECOVER_FILES.hta",
+      "Image": "C:\\Temp\\locker.exe"
+    }
+  ],
+  "benign": [
+    {
+      "TargetFilename": "C:\\Users\\analyst\\Documents\\quarterly_report.xlsx",
+      "Image": "C:\\Program Files\\Microsoft Office\\EXCEL.EXE"
+    },
+    {
+      "TargetFilename": "C:\\Users\\analyst\\Documents\\meeting_notes.txt",
+      "Image": "C:\\Windows\\System32\\notepad.exe"
+    }
+  ]
+}

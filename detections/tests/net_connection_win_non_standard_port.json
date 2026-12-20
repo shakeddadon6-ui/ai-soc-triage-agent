@@ -1,0 +1,31 @@
+{
+  "rule": "net_connection_win_non_standard_port",
+  "attack": [
+    {
+      "Initiated": "true",
+      "DestinationPort": 4444,
+      "Image": "C:\\Users\\analyst\\AppData\\Local\\Temp\\svc.exe",
+      "DestinationIp": "203.0.113.99"
+    },
+    {
+      "Initiated": "true",
+      "DestinationPort": 31337,
+      "Image": "C:\\Temp\\beacon.exe",
+      "DestinationIp": "198.51.100.23"
+    }
+  ],
+  "benign": [
+    {
+      "Initiated": "true",
+      "DestinationPort": 443,
+      "Image": "C:\\Program Files\\Google\\Chrome\\chrome.exe",
+      "DestinationIp": "192.0.2.50"
+    },
+    {
+      "Initiated": "false",
+      "DestinationPort": 4444,
+      "Image": "C:\\Windows\\System32\\svchost.exe",
+      "DestinationIp": "192.0.2.51"
+    }
+  ]
+}

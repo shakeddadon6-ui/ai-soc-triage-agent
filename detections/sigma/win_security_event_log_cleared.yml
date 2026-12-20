@@ -1,0 +1,22 @@
+title: Windows Security Event Log Cleared
+id: 0df6397b-0425-441d-bcd9-95ddbfdd35c8
+status: test
+description: Detects clearing of the Windows Security event log (Event ID 1102), an anti-forensics technique.
+references:
+    - https://attack.mitre.org/
+author: Shaked Dadon
+date: 2026-12-20
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 1102
+        Channel: Security
+    condition: selection
+falsepositives:
+    - Planned log maintenance by administrators after archiving
+level: high
+tags:
+    - attack.defense_evasion
+    - attack.t1070.001

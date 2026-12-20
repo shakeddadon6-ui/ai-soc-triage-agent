@@ -1,0 +1,30 @@
+title: Outbound Connection to Non-Standard Port
+id: fdcdb086-4846-4fdb-939b-d9ace6b7419a
+status: test
+description: Detects an initiated outbound connection to ports commonly used by C2 frameworks and reverse shells.
+references:
+    - https://attack.mitre.org/
+author: Shaked Dadon
+date: 2026-12-20
+logsource:
+    category: network_connection
+    product: windows
+detection:
+    selection:
+        Initiated: 'true'
+        DestinationPort:
+            - 4444
+            - 5555
+            - 1337
+            - 31337
+    filter_browser:
+        Image|endswith:
+            - '\chrome.exe'
+            - '\msedge.exe'
+    condition: selection and not filter_browser
+falsepositives:
+    - Developer tools, game servers or lab software intentionally using these ports
+level: medium
+tags:
+    - attack.command_and_control
+    - attack.t1571

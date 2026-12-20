@@ -1,0 +1,27 @@
+{
+  "rule": "proc_creation_win_powershell_encoded_command",
+  "attack": [
+    {
+      "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "CommandLine": "powershell.exe -nop -w hidden -enc aQBmACgASQBlAHgA",
+      "ParentImage": "C:\\Windows\\System32\\cmd.exe"
+    },
+    {
+      "Image": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
+      "CommandLine": "pwsh -EncodedCommand ZQBjAGgAbwA=",
+      "ParentImage": "C:\\Users\\analyst\\AppData\\Local\\Temp\\run.exe"
+    }
+  ],
+  "benign": [
+    {
+      "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "CommandLine": "powershell.exe -File C:\\Scripts\\Get-Inventory.ps1",
+      "ParentImage": "C:\\Windows\\System32\\cmd.exe"
+    },
+    {
+      "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+      "CommandLine": "powershell.exe -enc aQBmACgASQBlAHgA",
+      "ParentImage": "C:\\Windows\\CCM\\ccmexec.exe"
+    }
+  ]
+}

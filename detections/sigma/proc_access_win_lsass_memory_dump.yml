@@ -1,0 +1,27 @@
+title: LSASS Memory Access for Credential Dumping
+id: 849e64db-5bc3-4faa-8c7f-3ead8460a27c
+status: test
+description: Detects a process opening LSASS with access rights typical of credential dumping tools such as Mimikatz.
+references:
+    - https://attack.mitre.org/
+author: Shaked Dadon
+date: 2026-12-20
+logsource:
+    category: process_access
+    product: windows
+detection:
+    selection:
+        TargetImage|endswith: '\lsass.exe'
+        GrantedAccess:
+            - '0x1010'
+            - '0x1410'
+            - '0x1fffff'
+    filter_av:
+        SourceImage|contains: '\Windows Defender\'
+    condition: selection and not filter_av
+falsepositives:
+    - Antivirus/EDR sensors and legitimate backup or monitoring agents inspecting LSASS
+level: critical
+tags:
+    - attack.credential_access
+    - attack.t1003.001

@@ -1,0 +1,26 @@
+title: Registry Run Key Persistence
+id: 4cb823c1-0336-411d-9f5c-5b05ba10dedb
+status: test
+description: Detects a value written under a Run/RunOnce autostart key, a classic persistence mechanism.
+references:
+    - https://attack.mitre.org/
+author: Shaked Dadon
+date: 2026-12-20
+logsource:
+    category: registry_set
+    product: windows
+detection:
+    selection:
+        EventType: SetValue
+        TargetObject|contains:
+            - '\CurrentVersion\Run\'
+            - '\CurrentVersion\RunOnce\'
+    filter_installer:
+        Image|contains: '\Windows\Installer\'
+    condition: selection and not filter_installer
+falsepositives:
+    - Software installers and updaters registering legitimate autostart entries
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1547.001

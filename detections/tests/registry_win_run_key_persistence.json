@@ -1,0 +1,27 @@
+{
+  "rule": "registry_win_run_key_persistence",
+  "attack": [
+    {
+      "EventType": "SetValue",
+      "TargetObject": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\Updater",
+      "Image": "C:\\Users\\analyst\\AppData\\Roaming\\upd.exe"
+    },
+    {
+      "EventType": "SetValue",
+      "TargetObject": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\Setup",
+      "Image": "C:\\Temp\\dropper.exe"
+    }
+  ],
+  "benign": [
+    {
+      "EventType": "SetValue",
+      "TargetObject": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Hidden",
+      "Image": "C:\\Windows\\explorer.exe"
+    },
+    {
+      "EventType": "SetValue",
+      "TargetObject": "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\Agent",
+      "Image": "C:\\Windows\\Installer\\MSI1234.tmp"
+    }
+  ]
+}

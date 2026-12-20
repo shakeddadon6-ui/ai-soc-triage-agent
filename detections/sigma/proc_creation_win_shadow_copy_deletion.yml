@@ -1,0 +1,25 @@
+title: Volume Shadow Copy Deletion via vssadmin
+id: 7ea5dfa5-3f27-4754-8187-bbf78cb4cb38
+status: test
+description: Detects deletion of volume shadow copies, routinely done by ransomware to prevent recovery.
+references:
+    - https://attack.mitre.org/
+author: Shaked Dadon
+date: 2026-12-20
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_img:
+        Image|endswith: '\vssadmin.exe'
+    selection_cmd:
+        CommandLine|contains|all:
+            - 'delete'
+            - 'shadows'
+    condition: selection_img and selection_cmd
+falsepositives:
+    - Backup maintenance scripts pruning old shadow copies on a schedule
+level: critical
+tags:
+    - attack.impact
+    - attack.t1490

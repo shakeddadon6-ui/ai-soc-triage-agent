@@ -1,0 +1,22 @@
+title: SSH Brute Force From Single Source
+id: e8a69556-6c1a-4644-985f-ca5667f157a5
+status: test
+description: Detects a burst of failed SSH password authentications from one source, consistent with password guessing against a Linux host.
+references:
+    - https://attack.mitre.org/
+author: Shaked Dadon
+date: 2026-12-20
+logsource:
+    product: linux
+    service: sshd
+detection:
+    selection:
+        EventType: ssh_auth_failure
+        FailedAttempts|gte: 10
+    condition: selection
+falsepositives:
+    - Administrators or automation with a stale key/password retrying in a loop
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1110.001

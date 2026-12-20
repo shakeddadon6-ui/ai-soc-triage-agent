@@ -1,0 +1,23 @@
+title: AWS Console Login Without MFA
+id: 306b098a-8e37-42d8-bea2-83fd823b7c7c
+status: test
+description: Detects a successful AWS Management Console sign-in that did not use MFA, weakening account-takeover resistance.
+references:
+    - https://attack.mitre.org/
+author: Shaked Dadon
+date: 2026-12-20
+logsource:
+    product: aws
+    service: cloudtrail
+detection:
+    selection:
+        eventName: ConsoleLogin
+        'responseElements.ConsoleLogin': Success
+        'additionalEventData.MFAUsed': 'No'
+    condition: selection
+falsepositives:
+    - Break-glass or legacy service accounts that are intentionally exempt from MFA (should be none)
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1078.004

@@ -1,6 +1,7 @@
 import ipaddress
 import json
 import os
+import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -65,6 +66,72 @@ def enforce_soar_block(ip_address: str, reason: str, simulate: bool = False) -> 
             f.write(f"{ip_address} | {ts} | {reason}\n")
 
 
+def remove_soar_block(ip_address: str) -> None:
+    """Rollback counterpart of enforce_soar_block: drop the IP's line."""
+    if not BLOCKLIST_PATH.exists():
+        return
+    kept = [
+        line
+        for line in BLOCKLIST_PATH.read_text(encoding="utf-8").splitlines()
+        if not line.startswith(f"{ip_address} |")
+    ]
+    BLOCKLIST_PATH.write_text(
+        "".join(line + "\n" for line in kept), encoding="utf-8"
+    )
+
+
+def approval_gate_enabled() -> bool:
+    """Human approval gate for containment (opt-in: SOC_REQUIRE_APPROVAL=1).
+
+    Off by default so the synthetic demo keeps its auto-block behaviour.
+    When on, containment requires explicit named human approval and a
+    signed audit ledger (SOC_AUDIT_HMAC_KEY); without the key the gate
+    fails closed and nothing is blocked. See src/approval_gate.py.
+    """
+    return os.environ.get("SOC_REQUIRE_APPROVAL", "").strip() == "1"
+
+
+def gated_containment(ip_address: str, reason: str, event_id: str, simulate: bool) -> str:
+    """Route a block through the approval gate. Returns the alert status.
+
+    Interactive terminal: the operator types their name to approve
+    (empty input denies). Non-interactive: the request stays pending in
+    the ledger for an approver and nothing is executed.
+    """
+    from src.approval_gate import ApprovalGate, AuditLedger, MissingAuditKeyError
+
+    try:
+        gate = ApprovalGate(
+            AuditLedger(),
+            executor=lambda req: enforce_soar_block(
+                req.target, reason, simulate=simulate
+            ),
+            rollback_executor=lambda req: remove_soar_block(req.target),
+        )
+    except MissingAuditKeyError as exc:
+        print(f"    [SOAR-GATE] FAIL-CLOSED, not blocking {ip_address}: {exc}")
+        return "Containment Refused (no audit key)"
+    req = gate.request_containment(
+        "block_ip", ip_address, reason, event_id=event_id
+    )
+    print(f"    [SOAR-GATE] Containment requested ({req.action_id}): block {ip_address}")
+    if sys.stdin.isatty():
+        approver = input(
+            "    [SOAR-GATE] Type your name to approve this block, "
+            "or press Enter to deny: "
+        ).strip()
+        if approver:
+            gate.approve(req.action_id, approver)
+            gate.execute(req.action_id)
+            print(f"    [SOAR-GATE] Approved by {approver}; blocked {ip_address}.")
+            return "Blocked (Human Approved)"
+        gate.deny(req.action_id, "operator (interactive)", note="denied at prompt")
+        print("    [SOAR-GATE] Denied by operator; not blocking.")
+        return "Containment Denied (Human)"
+    print("    [SOAR-GATE] Non-interactive: left pending human approval.")
+    return "Pending Human Approval (SOAR Gate)"
+
+
 def process_logs(logs: list[RawSecurityLog], demo: bool | None = None) -> int:
     """Triage logs. Without a Gemini key (or with SOC_DEMO_MODE=1) this runs
     the offline demo heuristic over fictional intel: no API keys, no network.
@@ -96,9 +163,16 @@ def process_logs(logs: list[RawSecurityLog], demo: bool | None = None) -> int:
             demo and _is_documentation_ip(log.source_ip)
         )
         if result.verdict == "True Positive" and result.severity == "Critical" and blockable:
-            enforce_soar_block(log.source_ip, f"{log.event_id} ({result.mitre_technique_id})", simulate=demo)
-            update_alert_status(log.event_id, "Auto-Blocked (SOAR Policy)")
-            print(f"    [SOAR] Auto-blocked {log.source_ip} -> firewall_blocklist.txt")
+            reason = f"{log.event_id} ({result.mitre_technique_id})"
+            if approval_gate_enabled():
+                status = gated_containment(
+                    log.source_ip, reason, log.event_id, simulate=demo
+                )
+                update_alert_status(log.event_id, status)
+            else:
+                enforce_soar_block(log.source_ip, reason, simulate=demo)
+                update_alert_status(log.event_id, "Auto-Blocked (SOAR Policy)")
+                print(f"    [SOAR] Auto-blocked {log.source_ip} -> firewall_blocklist.txt")
 
         print(f"    Verdict: {result.verdict} | Severity: {result.severity} | Confidence: {result.confidence_score}%")
         print(f"    MITRE ATT&CK: {result.mitre_technique_id} - {result.mitre_technique_name} ({result.mitre_tactic})\n")

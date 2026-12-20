@@ -1,0 +1,27 @@
+{
+  "rule": "proc_access_win_lsass_memory_dump",
+  "attack": [
+    {
+      "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+      "GrantedAccess": "0x1010",
+      "SourceImage": "C:\\Users\\Public\\mimi.exe"
+    },
+    {
+      "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+      "GrantedAccess": "0x1fffff",
+      "SourceImage": "C:\\Temp\\procdump64.exe"
+    }
+  ],
+  "benign": [
+    {
+      "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+      "GrantedAccess": "0x1000",
+      "SourceImage": "C:\\Windows\\System32\\svchost.exe"
+    },
+    {
+      "TargetImage": "C:\\Windows\\System32\\lsass.exe",
+      "GrantedAccess": "0x1010",
+      "SourceImage": "C:\\Program Files\\Windows Defender\\MsMpEng.exe"
+    }
+  ]
+}

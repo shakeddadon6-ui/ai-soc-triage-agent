@@ -1,0 +1,23 @@
+{
+  "rule": "proc_creation_win_shadow_copy_deletion",
+  "attack": [
+    {
+      "Image": "C:\\Windows\\System32\\vssadmin.exe",
+      "CommandLine": "vssadmin.exe delete shadows /all /quiet"
+    },
+    {
+      "Image": "C:\\Windows\\System32\\vssadmin.exe",
+      "CommandLine": "vssadmin Delete Shadows /for=C: /oldest"
+    }
+  ],
+  "benign": [
+    {
+      "Image": "C:\\Windows\\System32\\vssadmin.exe",
+      "CommandLine": "vssadmin.exe list shadows"
+    },
+    {
+      "Image": "C:\\Windows\\System32\\wbadmin.exe",
+      "CommandLine": "wbadmin delete catalog -quiet"
+    }
+  ]
+}

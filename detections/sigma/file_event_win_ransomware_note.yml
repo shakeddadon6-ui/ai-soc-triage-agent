@@ -1,0 +1,28 @@
+title: Ransomware Ransom Note File Creation
+id: e9b16f86-dbd4-4c56-9047-3565121745c6
+status: test
+description: Detects creation of files matching common ransom-note naming patterns.
+references:
+    - https://attack.mitre.org/
+author: Shaked Dadon
+date: 2026-12-20
+logsource:
+    category: file_event
+    product: windows
+detection:
+    selection_name:
+        TargetFilename|contains:
+            - 'DECRYPT'
+            - 'HOW_TO_RECOVER'
+            - 'README_FOR_DECRYPT'
+    selection_ext:
+        TargetFilename|endswith:
+            - '_README.txt'
+            - '.hta'
+    condition: 1 of selection_*
+falsepositives:
+    - Users saving documents with similar names, e.g. recovery instructions written by IT
+level: high
+tags:
+    - attack.impact
+    - attack.t1486

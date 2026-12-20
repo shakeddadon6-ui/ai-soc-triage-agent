@@ -1,114 +1,113 @@
-# Single-node Wazuh lab stack — learning use only, NOT production.
-#
-# Security posture of this file:
-#   * No passwords are stored here. Every credential is an environment
-#     placeholder (${VAR:?message}) that fails fast when unset.
-#   * Every published port binds to 127.0.0.1 only. The dashboard and APIs
-#     are reachable from the Docker host itself, not from the LAN/internet.
-#   * TLS certificates are generated locally with the upstream Wazuh
-#     tooling and mounted read-only; never commit certs or keys.
-#
-# Before first run:
-#   1. Generate certificates for your Wazuh version (upstream docs:
-#      "Wazuh Docker deployment" -> certificate creation) into ./certs/.
-#   2. Export strong, unique, lab-only passwords (see lab/README.md).
-#   3. Pin/verify image tags against the current upstream release; the
-#      tags below are the versions this lab was documented against.
-#
-# Teardown: `docker compose down` (keep data) or `docker compose down -v`
-# (delete lab volumes permanently).
-
+# Single-node Wazuh lab — Windows Docker Desktop / Linux, learning only.
+# Localhost-only ports, env-only passwords, locally generated certs (git-ignored).
+# First run (PowerShell, from lab/):
+#   docker compose -f generate-indexer-certs.yml run --rm generator
+#   .\set-lab-passwords.ps1   # hashes env passwords into config/wazuh_indexer/internal_users.yml locally
+#   docker compose up -d
+# Dashboard: https://localhost:8443  (self-signed lab cert: Advanced -> Proceed)
 name: soc-lab
-
 services:
   wazuh.indexer:
     image: wazuh/wazuh-indexer:4.9.2
     hostname: wazuh.indexer
     restart: unless-stopped
     environment:
-      # Placeholder only — supplied from the operator's environment/.env.
       - OPENSEARCH_JAVA_OPTS=-Xms1g -Xmx1g
     ulimits:
-      memlock:
-        soft: -1
-        hard: -1
-      nofile:
-        soft: 65536
-        hard: 65536
+      memlock: {soft: -1, hard: -1}
+      nofile: {soft: 65536, hard: 65536}
     volumes:
       - wazuh-indexer-data:/var/lib/wazuh-indexer
-      # Locally generated certificates (git-ignored, read-only mount).
-      - ./certs:/usr/share/wazuh-indexer/certs:ro
+      - ./config/wazuh_indexer_ssl_certs/root-ca.pem:/usr/share/wazuh-indexer/certs/root-ca.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.indexer-key.pem:/usr/share/wazuh-indexer/certs/wazuh.indexer.key:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.indexer.pem:/usr/share/wazuh-indexer/certs/wazuh.indexer.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/admin.pem:/usr/share/wazuh-indexer/certs/admin.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/admin-key.pem:/usr/share/wazuh-indexer/certs/admin-key.pem:ro
+      - ./config/wazuh_indexer/wazuh.indexer.yml:/usr/share/wazuh-indexer/opensearch.yml:ro
+      - ./config/wazuh_indexer/internal_users.yml:/usr/share/wazuh-indexer/opensearch-security/internal_users.yml:ro
     ports:
-      # Indexer API — localhost only.
       - "127.0.0.1:9200:9200"
-    networks:
-      - soc-lab-net
-
+    networks: [soc-lab-net]
   wazuh.manager:
     image: wazuh/wazuh-manager:4.9.2
     hostname: wazuh.manager
     restart: unless-stopped
-    depends_on:
-      - wazuh.indexer
+    depends_on: [wazuh.indexer]
     environment:
       - INDEXER_URL=https://wazuh.indexer:9200
       - INDEXER_USERNAME=admin
-      - INDEXER_PASSWORD=${WAZUH_INDEXER_PASSWORD:?Set WAZUH_INDEXER_PASSWORD in your environment (lab-only password, never commit it)}
+      - INDEXER_PASSWORD=${WAZUH_INDEXER_PASSWORD:?Set WAZUH_INDEXER_PASSWORD in your environment (lab-only, never commit)}
       - FILEBEAT_SSL_VERIFICATION_MODE=full
       - SSL_CERTIFICATE_AUTHORITIES=/etc/ssl/root-ca.pem
       - SSL_CERTIFICATE=/etc/ssl/filebeat.pem
-      - SSL_KEY=/etc/ssl/filebeat-key.pem
+      - SSL_KEY=/etc/ssl/filebeat.key
       - API_USERNAME=wazuh-wui
-      - API_PASSWORD=${WAZUH_API_PASSWORD:?Set WAZUH_API_PASSWORD in your environment (lab-only password, never commit it)}
+      - API_PASSWORD=${WAZUH_API_PASSWORD:?Set WAZUH_API_PASSWORD in your environment (lab-only, never commit)}
     ulimits:
-      nofile:
-        soft: 65536
-        hard: 65536
+      memlock: {soft: -1, hard: -1}
+      nofile: {soft: 655360, hard: 655360}
     volumes:
-      - wazuh-manager-data:/var/ossec/data
-      - wazuh-manager-logs:/var/ossec/logs
-      - ./certs:/etc/ssl:ro
+      - wazuh_api_configuration:/var/ossec/api/configuration
+      - wazuh_etc:/var/ossec/etc
+      - wazuh_logs:/var/ossec/logs
+      - wazuh_queue:/var/ossec/queue
+      - wazuh_var_multigroups:/var/ossec/var/multigroups
+      - wazuh_integrations:/var/ossec/integrations
+      - wazuh_active_response:/var/ossec/active-response/bin
+      - wazuh_agentless:/var/ossec/agentless
+      - wazuh_wodles:/var/ossec/wodles
+      - filebeat_etc:/etc/filebeat
+      - filebeat_var:/var/lib/filebeat
+      - ./config/wazuh_indexer_ssl_certs/root-ca-manager.pem:/etc/ssl/root-ca.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.manager.pem:/etc/ssl/filebeat.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.manager-key.pem:/etc/ssl/filebeat.key:ro
+      - ./config/wazuh_cluster/wazuh_manager.conf:/wazuh-config-mount/etc/ossec.conf:ro
     ports:
-      # Agent enrollment / events / syslog / API — localhost only.
-      # Agents on the isolated lab network should reach the manager via
-      # the host's lab-network address; do not widen these bindings to
-      # 0.0.0.0 on an internet-facing host.
       - "127.0.0.1:1514:1514"
       - "127.0.0.1:1515:1515"
       - "127.0.0.1:514:514/udp"
-      - "127.0.0.1:55000:55000"
-    networks:
-      - soc-lab-net
-
+      # Host 55100 (55000 is blocked on some Windows hosts) -> container API 55000
+      - "127.0.0.1:55100:55000"
+    networks: [soc-lab-net]
   wazuh.dashboard:
     image: wazuh/wazuh-dashboard:4.9.2
     hostname: wazuh.dashboard
     restart: unless-stopped
-    depends_on:
-      - wazuh.indexer
-      - wazuh.manager
+    depends_on: [wazuh.indexer, wazuh.manager]
     environment:
       - INDEXER_USERNAME=admin
-      - INDEXER_PASSWORD=${WAZUH_INDEXER_PASSWORD:?Set WAZUH_INDEXER_PASSWORD in your environment (lab-only password, never commit it)}
+      - INDEXER_PASSWORD=${WAZUH_INDEXER_PASSWORD:?Set WAZUH_INDEXER_PASSWORD in your environment (lab-only, never commit)}
       - WAZUH_API_URL=https://wazuh.manager
       - DASHBOARD_USERNAME=kibanaserver
-      - DASHBOARD_PASSWORD=${WAZUH_DASHBOARD_PASSWORD:?Set WAZUH_DASHBOARD_PASSWORD in your environment (lab-only password, never commit it)}
+      - DASHBOARD_PASSWORD=${WAZUH_DASHBOARD_PASSWORD:?Set WAZUH_DASHBOARD_PASSWORD in your environment (lab-only, never commit)}
       - API_USERNAME=wazuh-wui
-      - API_PASSWORD=${WAZUH_API_PASSWORD:?Set WAZUH_API_PASSWORD in your environment (lab-only password, never commit it)}
+      - API_PASSWORD=${WAZUH_API_PASSWORD:?Set WAZUH_API_PASSWORD in your environment (lab-only, never commit)}
     volumes:
-      - ./certs:/usr/share/wazuh-dashboard/certs:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.dashboard.pem:/usr/share/wazuh-dashboard/certs/wazuh-dashboard.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/wazuh.dashboard-key.pem:/usr/share/wazuh-dashboard/certs/wazuh-dashboard-key.pem:ro
+      - ./config/wazuh_indexer_ssl_certs/root-ca.pem:/usr/share/wazuh-dashboard/certs/root-ca.pem:ro
+      - ./config/wazuh_dashboard/opensearch_dashboards.yml:/usr/share/wazuh-dashboard/config/opensearch_dashboards.yml:ro
+      - ./config/wazuh_dashboard/wazuh.yml:/usr/share/wazuh-dashboard/data/wazuh/config/wazuh.yml:ro
+      - wazuh-dashboard-config:/usr/share/wazuh-dashboard/data/wazuh/config
+      - wazuh-dashboard-custom:/usr/share/wazuh-dashboard/plugins/wazuh/public/assets/custom
     ports:
-      # Dashboard UI — localhost only: http://127.0.0.1:5601
-      - "127.0.0.1:5601:5601"
-    networks:
-      - soc-lab-net
-
+      - "127.0.0.1:8443:5601"
+    networks: [soc-lab-net]
 volumes:
+  wazuh_api_configuration:
+  wazuh_etc:
+  wazuh_logs:
+  wazuh_queue:
+  wazuh_var_multigroups:
+  wazuh_integrations:
+  wazuh_active_response:
+  wazuh_agentless:
+  wazuh_wodles:
+  filebeat_etc:
+  filebeat_var:
   wazuh-indexer-data:
-  wazuh-manager-data:
-  wazuh-manager-logs:
-
+  wazuh-dashboard-config:
+  wazuh-dashboard-custom:
 networks:
   soc-lab-net:
     driver: bridge

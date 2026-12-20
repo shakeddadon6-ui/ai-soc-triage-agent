@@ -1,5 +1,17 @@
 # 🛡️ AI SOC Triage & Autonomous SOAR Platform
 
+[![Live Demo](https://img.shields.io/badge/▶_Live_Demo-ai--soc--triage--agent.vercel.app-00f0ff?style=for-the-badge)](https://ai-soc-triage-agent.vercel.app)
+[![Deploy demo to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/shakeddadon6-ui/ai-soc-triage-agent)
+
+![Animated synthetic demo](docs/demo.svg)
+
+> 🧪 **Live synthetic demo — no sign-up, no API keys:**
+> **<https://ai-soc-triage-agent.vercel.app>** runs the full triage workflow
+> (enrichment → correlation → MITRE ATT&CK → SOAR blocklist) in your browser
+> over fictional events with RFC 5737 documentation IPs. Nothing real is
+> shown, sent, or stored. The same demo runs locally with zero keys:
+> `streamlit run demo_app.py` (see [Demo Mode](#-demo-mode-no-api-keys)).
+
 An end-to-end Security Operations Center (SOC) alert triage, stateful
 correlation, and incident response platform built in Python. It is designed to
 reduce Tier-1/Tier-2 alert fatigue by combining live endpoint telemetry,
@@ -74,7 +86,8 @@ idempotent.
 ### Prerequisites
 
 - Python 3.11+
-- A Google Gemini API key (required for AI triage)
+- A Google Gemini API key (required for live AI triage; **not** required for
+  the synthetic demo mode)
 - Optional: an AbuseIPDB API key (live threat intel; a mock fallback is used
   without one)
 - Optional: Windows + PowerShell for the live endpoint sensor (the rest of
@@ -97,8 +110,9 @@ Set these in your local `.env` file (never commit a filled-in `.env`):
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `GEMINI_API_KEY` | Yes | Google Gemini key used by the triage engine |
+| `GEMINI_API_KEY` | For live AI triage | Google Gemini key used by the triage engine; without it, offline demo mode runs automatically |
 | `ABUSEIPDB_API_KEY` | No | Live AbuseIPDB lookups; without it, built-in mock intel is used |
+| `SOC_DEMO_MODE` | No | `1` forces the offline synthetic demo (no Gemini/AbuseIPDB network calls) even if keys exist |
 
 ### Run the CLI pipeline (sample data)
 
@@ -134,12 +148,43 @@ Missing fields get defaults (generated event ID, current UTC timestamp,
 `0.0.0.0`, `unknown-host`, …). See `sample_data/test_upload.csv` and
 `sample_data/correlation_test.csv` for examples.
 
+## 🧪 Demo Mode (no API keys)
+
+Demo mode is a safe, publishable showcase of the platform:
+
+- **Synthetic data only** (`src/demo_data.py`) — invented events whose external
+  IPs come from the RFC 5737 documentation ranges (`192.0.2.0/24`,
+  `198.51.100.0/24`, `203.0.113.0/24`), never routed on the public internet.
+  Threat intel is fictional and served from memory.
+- **Offline heuristic triage** (`src/demo_triage.py`) — deterministic
+  analyst-style rules (failed-attempt volume, abuse score, encoded-PowerShell
+  and DNS-tunneling patterns, correlation escalation) returning the same
+  `TriageResult` schema as the Gemini engine, clearly labelled
+  `[Demo heuristic — no LLM]`. No network calls are made, even if an
+  AbuseIPDB key is present.
+- **Auto-enabled** when `GEMINI_API_KEY` is unset, or forced with
+  `SOC_DEMO_MODE=1`. The dashboard then hides the Windows sensor and log
+  upload, and SOAR blocks of synthetic IPs are written as `DEMO-SIMULATED`.
+
+Ways to run/host it:
+
+| Option | How |
+|---|---|
+| 🌐 Live static demo | <https://ai-soc-triage-agent.vercel.app> (source: `demo/`, deployed from this repo on Vercel) |
+| Streamlit demo app | `pip install -r requirements-demo.txt && streamlit run demo_app.py` — in-memory only, no DB/file writes |
+| Render (free) | One-click via `render.yaml` (button at the top); sets `SOC_DEMO_MODE=1`, no secrets |
+| Streamlit Community Cloud | New app → this repo → main file `demo_app.py`, requirements `requirements-demo.txt` |
+| CLI / dashboard | `python main.py` or `streamlit run dashboard.py` with no `.env` keys |
+
 ## 🗂️ Project Structure
 
 ```text
 .
 ├── main.py                     # CLI pipeline + SOAR blocklist enforcement
 ├── dashboard.py                # Streamlit SOC dashboard
+├── demo_app.py                 # Public synthetic demo (Streamlit, in-memory)
+├── demo/                       # Static live demo deployed on Vercel
+├── render.yaml                 # One-click free demo deploy (Render)
 ├── requirements.txt
 ├── .env.example                # GEMINI_API_KEY / ABUSEIPDB_API_KEY placeholders
 ├── sample_data/                # Demo JSON/CSV security events
@@ -151,6 +196,8 @@ Missing fields get defaults (generated event ID, current UTC timestamp,
     ├── threat_intel.py         # AbuseIPDB enrichment + offline mock fallback
     ├── correlation_engine.py   # Repeat-IP / impossible-travel correlation
     ├── triage_engine.py        # Gemini structured triage + MITRE mapping
+    ├── demo_data.py            # Synthetic events + fictional intel (RFC 5737)
+    ├── demo_triage.py          # Offline heuristic triage for demo mode
     ├── database.py             # SQLite persistence for analyzed alerts
     ├── report_generator.py     # Markdown incident reports
     └── windows_collector.py    # Live Windows Event Viewer collector
@@ -159,7 +206,8 @@ Missing fields get defaults (generated event ID, current UTC timestamp,
 ## 🧪 Tests & CI
 
 Unit tests cover the core modules — models, threat-intel fallback, database,
-correlation, log parsing, report generation, and SOAR blocking — and run
+correlation, log parsing, report generation, SOAR blocking, and demo mode
+(synthetic-data safety, offline guarantees, expected verdicts) — and run
 **without any API keys** (the Gemini call itself is not exercised):
 
 ```bash
@@ -178,5 +226,7 @@ and pull request.
   logic; wiring it into an actual firewall/EDR is left to the operator.
 - Without an AbuseIPDB key, threat intel comes from a small built-in mock
   dataset — fine for demos, not for real decisions.
+- Demo mode never touches the network or real telemetry, and its verdicts are
+  heuristic illustrations, not AI analysis.
 - AI verdicts are decision support for an analyst, not a replacement for one:
   review Critical findings before acting on them outside this demo.

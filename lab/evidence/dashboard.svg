@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#0b1220"/>
+<text x="48" y="64" fill="#e6f1ff" font-family="sans-serif" font-size="34" font-weight="700">Wazuh Lab — Evidence Run</text>
+<text x="48" y="98" fill="#8fb3d9" font-family="sans-serif" font-size="18">Controlled encoded-PowerShell simulation · LAB-WS01 · synthetic endpoint · RFC 5737 IPs</text>
+<g font-family="sans-serif">
+<rect x="48" y="130" width="250" height="120" rx="14" fill="#12233f"/><text x="72" y="175" fill="#8fb3d9" font-size="16">EVENTS</text><text x="72" y="225" fill="#fff" font-size="52" font-weight="700">5</text>
+<rect x="322" y="130" width="250" height="120" rx="14" fill="#3f1220"/><text x="346" y="175" fill="#ffb3c2" font-size="16">ALERTS · RULE 100201</text><text x="346" y="225" fill="#fff" font-size="52" font-weight="700">1</text>
+<rect x="596" y="130" width="250" height="120" rx="14" fill="#123f2a"/><text x="620" y="175" fill="#a7e8c5" font-size="16">FP SUPPRESSED</text><text x="620" y="225" fill="#fff" font-size="52" font-weight="700">1</text>
+<rect x="870" y="130" width="282" height="120" rx="14" fill="#12233f"/><text x="894" y="175" fill="#8fb3d9" font-size="16">PRECISION / RECALL*</text><text x="894" y="225" fill="#fff" font-size="40" font-weight="700">1.00 / 1.00</text>
+</g>
+<g font-family="monospace" font-size="19" fill="#d7e7fa">
+<text x="48" y="310">T+0s   benign control        powershell Get-Date            → no alert</text>
+<text x="48" y="350" fill="#ffb3c2">T+7s   controlled attack     -EncodedCommand + Bypass       → ALERT 100201 · L11</text>
+<text x="48" y="390">T+9s   script-block 4104     Write-Host "SOC-LAB-SIMULATION" → ground truth</text>
+<text x="48" y="430" fill="#a7e8c5">T+14s  signed updater twin   same flags, signed parent      → suppressed (tuning)</text>
+<text x="48" y="470">T+18s  DNS canary            login.example.invalid          → NXDOMAIN by design</text>
+</g>
+<text x="48" y="540" fill="#e6f1ff" font-family="sans-serif" font-size="20">MITRE T1059.001 PowerShell · T1027 Obfuscated Files — verdict: true positive (simulation), harmless marker only</text>
+<text x="48" y="580" fill="#8fb3d9" font-family="sans-serif" font-size="15">*10 labeled lab variants — proves rule logic + tuning, not production performance. Render, not a Wazuh screenshot; see README honesty note.</text>
+</svg>

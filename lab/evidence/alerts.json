@@ -1,0 +1,41 @@
+[
+  {
+    "@timestamp": "2026-12-20T10:27:03.078243+00:00",
+    "agent": {
+      "name": "LAB-WS01",
+      "id": "001"
+    },
+    "rule": {
+      "id": "100201",
+      "level": 11,
+      "description": "Lab: PowerShell launched with encoded command or bypass flags",
+      "mitre": {
+        "id": [
+          "T1059.001",
+          "T1027"
+        ],
+        "tactic": [
+          "Execution",
+          "Defense Evasion"
+        ]
+      }
+    },
+    "data": {
+      "win": {
+        "system": {
+          "eventID": "1",
+          "channel": "Microsoft-Windows-Sysmon/Operational"
+        },
+        "eventdata": {
+          "image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+          "commandLine": "powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand VwByAGkAdABlAC0ASABvAHMAdAAgACIAUwBPAEMALQBMAEEAQgAtAFMASQBNAFUATABBAFQASQBPAE4AIgA=",
+          "parentImage": "C:\\Users\\lab-test-user\\Downloads\\invoice-lab.txt (simulated click)",
+          "user": "LAB\\lab-test-user",
+          "hashes": "SHA256=a5a8fd72d108b5319c16c2a4cf9a58eb460b621990e029a0b6f8fa8eee42cd9f"
+        }
+      }
+    },
+    "srcip": "192.0.2.44",
+    "full_log_shape": "Wazuh alert envelope (synthetic); field names match lab/detection-rules.md"
+  }
+]

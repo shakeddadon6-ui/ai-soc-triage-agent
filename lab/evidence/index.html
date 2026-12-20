@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wazuh Lab Evidence Explorer — Encoded PowerShell</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#0b1220;color:#e6f1ff}
+main{max-width:1080px;margin:auto;padding:28px 20px 60px}
+h1{font-size:30px;margin:0 0 6px}.sub{color:#8fb3d9;margin-bottom:20px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:18px 0}
+.card{background:#12233f;border-radius:14px;padding:16px}.card b{font-size:34px;display:block}
+button{background:#1d4ed8;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;font-size:15px}
+button.alt{background:#243b5e}label{margin-left:14px}
+.event{background:#101e36;border-left:4px solid #35507a;border-radius:10px;padding:14px;margin:10px 0;opacity:.25;transition:.3s}
+.event.on{opacity:1}.event.alert{border-color:#f43f5e}.event.tuned{border-color:#22c55e}
+code{color:#a5d8ff;word-break:break-all}pre{background:#08101f;padding:14px;border-radius:10px;overflow:auto}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#243b5e}
+</style></head><body><main>
+<h1>🛡️ Evidence Explorer — controlled encoded-PowerShell run</h1>
+<p class="sub">LAB-WS01 · synthetic endpoint · RFC 5737 IPs · harmless marker only · MITRE T1059.001 / T1027</p>
+<div class="cards">
+<div class="card">Events<b>5</b></div><div class="card">Alerts · rule 100201<b>1</b></div>
+<div class="card">FP suppressed<b>1</b></div><div class="card">Precision / Recall*<b>1.00 / 1.00</b></div>
+</div>
+<button id="play">▶ Replay timeline</button>
+<button class="alt" id="decode">Decode payload</button>
+<label><input type="checkbox" id="tuning" checked> FP tuning (signed-parent allow-list)</label>
+<p id="verdict"></p>
+<div id="events"></div>
+<h2>Analyst verdict</h2>
+<p><b>True positive (controlled simulation).</b> Flags detected, decode decided: script-block 4104 shows
+<code>Write-Host "SOC-LAB-SIMULATION"</code> — no network, no persistence, no credential access.
+The signed-updater twin with identical flags was suppressed by parent+signer, never by flag alone.</p>
+<p class="sub">*10 labeled lab variants — proves rule logic + tuning, not production performance.
+Raw evidence: <a href="telemetry.jsonl">telemetry.jsonl</a> · <a href="alerts.json">alerts.json</a> ·
+<a href="metrics.json">metrics.json</a> · <a href="queries.md">queries</a></p>
+<script>
+const EV=[
+{t:"T+0s",label:"benign-control",cls:"",txt:"powershell.exe -NoProfile -Command Get-Date → no alert"},
+{t:"T+7s",label:"controlled-attack",cls:"alert",txt:"powershell.exe -ExecutionPolicy Bypass -EncodedCommand VwByAGkAdABlAC0ASABvAHMAdAAgACIAUwBPAEMALQBMAEEAQgAtAFMASQBNAFUATABBAFQASQBPAE4AIgA= → ALERT 100201 · level 11"},
+{t:"T+9s",label:"ground-truth-decode",cls:"",txt:'Event 4104 script block: Write-Host "SOC-LAB-SIMULATION"'},
+{t:"T+14s",label:"false-positive-candidate",cls:"tuned",txt:"Same encoded flags, parent SignedUpdater.exe (signed) + SYSTEM → suppressed when tuning on"},
+{t:"T+18s",label:"dns-canary",cls:"",txt:"DNS login.example.invalid → NXDOMAIN by design (.invalid never resolves)"}];
+const box=document.getElementById('events');
+EV.forEach(e=>{const d=document.createElement('div');d.className='event '+e.cls;
+d.innerHTML=`<span class="tag">${e.t}</span> <b>${e.label}</b><br><code>${e.txt}</code>`;box.appendChild(d)});
+let timer;
+document.getElementById('play').onclick=()=>{clearInterval(timer);let i=0;
+document.querySelectorAll('.event').forEach(d=>d.classList.remove('on'));
+timer=setInterval(()=>{if(i>=EV.length){clearInterval(timer);return}
+box.children[i++].classList.add('on')},700)};
+document.getElementById('decode').onclick=()=>{
+const b64="VwByAGkAdABlAC0ASABvAHMAdAAgACIAUwBPAEMALQBMAEEAQgAtAFMASQBNAFUATABBAFQASQBPAE4AIgA=";
+const bytes=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+alert(new TextDecoder('utf-16le').decode(bytes))};
+document.getElementById('tuning').onchange=e=>{
+document.getElementById('verdict').textContent=e.target.checked?
+"Alerts: 1 · suppressed FP: 1 — tuning works.":
+"Alerts would be: 2 — without tuning the signed updater pages an analyst. That is the false positive this lab tunes out."};
+</script></main></body></html>

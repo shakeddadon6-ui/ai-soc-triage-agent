@@ -1,0 +1,20 @@
+{
+  "run": {
+    "executed_at_utc": "2026-12-20T10:26:56.078243+00:00",
+    "local_pid_shape": "recorded-not-published",
+    "decoded_payload": "Write-Host \"SOC-LAB-SIMULATION\"",
+    "encoded_command": "VwByAGkAdABlAC0ASABvAHMAdAAgACIAUwBPAEMALQBMAEEAQgAtAFMASQBNAFUATABBAFQASQBPAE4AIgA=",
+    "stdout_marker": "SOC-LAB-SIMULATION",
+    "exit_code": 0
+  },
+  "events": 5,
+  "alerts": 1,
+  "suppressed_false_positives": [
+    {
+      "event": "false-positive-candidate",
+      "decision": "suppressed",
+      "reason": "allow-listed signed updater parent + SYSTEM; flag alone never allow-listed"
+    }
+  ],
+  "verdict": "True positive (controlled simulation); decoded payload is a harmless marker. No network connection, no persistence, no credential access."
+}

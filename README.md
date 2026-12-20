@@ -431,6 +431,7 @@ equivalents of the same detections:
 - [Docker Compose stack](lab/docker-compose.yml) · [Sysmon configuration](lab/sysmonconfig.xml)
 - [Controlled attack simulation](lab/attack-simulation.md) — brute-force, PowerShell, and phishing shapes without malware
 - [Detection rules (Wazuh + Sigma)](lab/detection-rules.md) · [Sentinel KQL](lab/sentinel-kql.md)
+- [Evidence pack — controlled run](lab/evidence/README.md) — replayable Evidence Explorer, sanitized telemetry/alerts, FP tuning, measurement
 
 **Incident write-ups** ([`docs/incidents/`](docs/incidents/)) — full analyst
 investigations built on the lab simulations, each with summary, timeline,

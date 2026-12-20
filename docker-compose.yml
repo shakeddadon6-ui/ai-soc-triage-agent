@@ -1,0 +1,19 @@
+# One command:  docker compose up --build   ->  http://localhost:8501
+# Safe by default: synthetic demo mode, no API keys, read-only filesystem,
+# no Linux capabilities, non-root user (see Dockerfile).
+services:
+  soc-demo:
+    build: .
+    image: ai-soc-triage-agent:1.0.0
+    ports:
+      - "8501:8501"
+    environment:
+      SOC_DEMO_MODE: "1"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

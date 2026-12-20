@@ -76,10 +76,12 @@
     <button id="runBtn" onclick="runDemo()">▶ Run Demo Triage</button>
     <button class="secondary" onclick="runDemo()">↻ Replay</button>
     <a class="repo" href="https://github.com/shakeddadon6-ui/ai-soc-triage-agent">View source on GitHub →</a>
+    <a class="repo" href="https://3d-cyber-radar.vercel.app">🌐 Open 3D Cyber Radar (detection) →</a>
   </div>
+  <div id="radarBanner" class="badge-demo" style="display:none;margin:0 0 18px"></div>
 
   <div class="pipeline">
-    <b>Synthetic logs</b> → <b>Threat-intel enrichment</b> → <b>Correlation</b> →
+    <b>Radar / synthetic logs</b> → <b>Threat-intel enrichment</b> → <b>Correlation</b> →
     <b>Demo heuristic triage</b> → <b>MITRE ATT&amp;CK</b> → <b>SOAR blocklist</b>
   </div>
 
@@ -148,7 +150,7 @@
   <footer>
     Demo verdicts come from the transparent heuristic in
     <a href="https://github.com/shakeddadon6-ui/ai-soc-triage-agent/blob/main/src/demo_triage.py">src/demo_triage.py</a>;
-    clone the repo and add your own Gemini/AbuseIPDB keys for live AI triage,
+    part of one platform with <a href="https://3d-cyber-radar.vercel.app">3D Cyber Radar</a> (detection → this triage); clone the repo and add your own Gemini/AbuseIPDB keys for live AI triage,
     the Streamlit dashboard and the Windows endpoint sensor.
   </footer>
 </div>
@@ -203,6 +205,12 @@ function triage(log, correlation) {
     r = {severity:"Low",verdict:"False Positive",tactic:"Credential Access",tech:"T1110",techName:"Brute Force",confidence:88,
       summary:"A small number of failures explained by an expired token, followed by successful MFA, matches normal user error.",
       action:"No containment needed; close as benign and remind the user to refresh their token."};
+  } else if (text.includes("radar_") || text.includes("3d cyber radar")) {
+    r = {severity:score>=90?"Critical":score>=60?"High":"Medium",
+      verdict:score>=60?"True Positive":"Suspicious",tactic:"Command and Control",tech:"T1071",techName:"Application Layer Protocol",
+      confidence:score>=60?88:70,
+      summary:"3D Cyber Radar exported this connection with risk score "+score+"/100; triage confirms a suspicious external session against "+log.destination_host+".",
+      action:"Block the source IP, identify the owning process on the host, and hunt for related sessions."};
   } else if (score >= 80) {
     r = {severity:"High",verdict:"True Positive",tactic:"Command and Control",tech:"T1071",techName:"Application Layer Protocol",confidence:85,
       summary:"Source abuse score "+score+"/100 marks this as a known-bad actor interacting with "+log.destination_host+".",
@@ -444,6 +452,48 @@ function runPurple(id) {
 }
 
 runDemo();
+
+// ----- Radar -> SOC handoff -------------------------------------------------
+// 3D Cyber Radar exports a suspicious event as ?radar_event=<base64url JSON>
+// in the same shape as the dashboard log upload. The payload is untrusted:
+// size-capped, field-whitelisted, length-capped, numbers clamped, and every
+// rendered value still goes through esc(). Nothing is sent or stored.
+function importRadarEvent() {
+  const encoded = new URLSearchParams(location.search).get("radar_event");
+  if (!encoded || encoded.length > 4096) return false;
+  let event;
+  try {
+    const b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
+    event = JSON.parse(new TextDecoder().decode(bytes));
+  } catch (e) { return false; }
+  if (!event || typeof event !== "object" || Array.isArray(event)) return false;
+  const str = (v, max, dflt) => {
+    const t = String(v == null ? "" : v).replace(/[^\x20-\x7E]/g, "").trim().slice(0, max);
+    return t || dflt;
+  };
+  const clamp = (v, hi) => Math.max(0, Math.min(hi, parseInt(v, 10) || 0));
+  const ip = str(event.source_ip || event.src_ip, 45, "0.0.0.0");
+  LOGS.unshift({
+    event_id: str(event.event_id, 64, "RADAR-EVENT").replace(/[^A-Za-z0-9_.:-]+/g, "-"),
+    timestamp: str(event.timestamp, 40, new Date().toISOString()),
+    source_ip: /^[0-9a-fA-F.:]+$/.test(ip) ? ip : "0.0.0.0",
+    destination_host: str(event.destination_host || event.dst_host, 80, "radar-host"),
+    user: str(event.user || event.username, 80, "radar-sensor"),
+    event_type: str(event.event_type || event.type, 80, "RADAR_HIGH_RISK_CONNECTION"),
+    raw_message: str(event.raw_message || event.message, 500,
+      "Suspicious connection exported by 3D Cyber Radar."),
+    failed_attempts: clamp(event.failed_attempts, 999),
+    abuse: clamp(event.abuse != null ? event.abuse : event.risk_score, 100),
+    country: "RADAR"
+  });
+  const banner = document.getElementById("radarBanner");
+  banner.textContent = "🛰️ Imported from 3D Cyber Radar — " + LOGS[0].event_id +
+    " (" + LOGS[0].source_ip + ") is triaged first below.";
+  banner.style.display = "inline-block";
+  return true;
+}
+if (importRadarEvent()) { runDemo(); selectRow(0); }
 </script>
 </body>
 </html>

@@ -87,6 +87,18 @@ def analyze_alert_demo(
         summary = "A small number of failures explained by an expired token, followed by successful MFA, matches normal user error."
         action = "No containment needed; close as benign and remind the user to refresh their token."
         confidence = 88
+    elif "radar_" in text or "3d cyber radar" in text:
+        # Event handed off from 3D Cyber Radar (src/radar_import.py): the
+        # radar risk score arrives as the intel score, so severity follows it.
+        severity = "Critical" if score >= 90 else "High" if score >= 60 else "Medium"
+        verdict = "True Positive" if score >= 60 else "Suspicious"
+        tactic, tech_id, tech_name = "Command and Control", "T1071", "Application Layer Protocol"
+        summary = (
+            f"3D Cyber Radar exported this connection with risk score {score}/100; "
+            f"triage confirms a suspicious external session against {log.destination_host}."
+        )
+        action = "Block the source IP, identify the owning process on the host, and hunt for related sessions."
+        confidence = 88 if score >= 60 else 70
     elif score >= 80:
         severity, verdict = "High", "True Positive"
         tactic, tech_id, tech_name = "Command and Control", "T1071", "Application Layer Protocol"

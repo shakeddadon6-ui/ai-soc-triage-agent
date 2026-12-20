@@ -18,6 +18,78 @@ reduce Tier-1/Tier-2 alert fatigue by combining live endpoint telemetry,
 dynamic log parsing, Threat Intelligence enrichment, historical attack
 correlation, structured LLM reasoning, and automated firewall containment.
 
+## 🧩 One platform: Radar → SOC Triage (v1.0.0)
+
+This is the **triage & containment** half of a two-part security platform.
+[**3D Cyber Radar**](https://github.com/shakeddadon6-ui/3d-cyber-radar)
+([live demo](https://3d-cyber-radar.vercel.app)) is the **detection** half:
+it visualizes network connections on a 3D globe, scores each one with
+explainable risk factors, and exports any suspicious connection in exactly
+the JSON format this platform ingests. In the radar demo, **"Send top threat
+to SOC Triage"** (or the per-row **→ SOC** button) opens this demo with the
+event attached — it is validated in the browser and triaged first, labelled
+*Imported from 3D Cyber Radar*. **Export SOC JSON** downloads the same events
+as a file the dashboard log upload accepts as-is
+(example: [`sample_data/radar_event.json`](sample_data/radar_event.json),
+Python side: `src/radar_import.py`).
+
+```mermaid
+flowchart LR
+    subgraph Radar["🌐 3D Cyber Radar — detection"]
+        T["Socket telemetry / synthetic demo"] --> R["Explainable risk score 0-100"]
+        R --> X["SOC event export (JSON)"]
+    end
+    subgraph SOC["🛡️ AI SOC Triage — triage & containment"]
+        N["Normalize + validate"] --> E["Threat-intel enrichment"]
+        E --> C["Stateful correlation"]
+        C --> A["AI / demo-heuristic triage<br/>MITRE ATT&CK mapping"]
+        A --> B["SOAR blocklist + Sigma/YARA export"]
+    end
+    X -->|"radar_event handoff / JSON upload"| N
+```
+
+| | 3D Cyber Radar | AI SOC Triage (this repo) |
+|---|---|---|
+| Role | Detect & visualize | Triage, correlate, contain |
+| Live demo | <https://3d-cyber-radar.vercel.app> | <https://ai-soc-triage-agent.vercel.app> |
+| One-command run | `docker compose up --build` → :8000 | `docker compose up --build` → :8501 |
+| Version | 1.0.0 | 1.0.0 ([CHANGELOG](CHANGELOG.md)) |
+
+### 🐳 Run with Docker (one command, safe demo by default)
+
+```bash
+docker compose up --build        # then open http://localhost:8501
+```
+
+No API keys and no `.env` needed: the image runs the synthetic demo
+(`SOC_DEMO_MODE=1`, RFC 5737 documentation IPs, offline heuristic) as a
+non-root user with a read-only filesystem and all Linux capabilities
+dropped. The full Gemini/AbuseIPDB pipeline stays a local, opt-in run
+(see Getting Started) — secrets are never baked into the image.
+
+### Radar event format (what the SOC ingests)
+
+```json
+[{
+  "event_id": "RADAR-203.0.113.42-4444",
+  "timestamp": "2026-12-20T09:00:00Z",
+  "source_ip": "203.0.113.42",
+  "destination_host": "demo-node",
+  "user": "radar-sensor",
+  "event_type": "RADAR_C2_CONNECTION",
+  "raw_message": "3D Cyber Radar flagged demo-tor-probe -> 203.0.113.42:4444 (ESTABLISHED). Radar risk score 100/100.",
+  "failed_attempts": 0,
+  "abuse": 100,
+  "risk_score": 100,
+  "source": "3d-cyber-radar"
+}]
+```
+
+The first eight fields are the standard `RawSecurityLog` upload shape;
+`abuse`/`risk_score` carry the radar's explainable score into triage.
+Payloads arriving via the demo URL are treated as untrusted (size-capped,
+field-whitelisted, escaped on render, nothing stored or sent).
+
 ## 🖥️ Dashboard Preview
 
 ### Alert Triage, Live Endpoint Sensor & MITRE ATT&CK Mapping
@@ -34,6 +106,17 @@ correlation, structured LLM reasoning, and automated firewall containment.
 [ Sample Telemetry ] ──────┘                                            │
                                                                         ▼
 [ CISO Incident Report ] ◄── [ SOAR Firewall Blocklist ] ◄── [ Gemini Structured Triage ] ◄── [ Stateful SQLite Correlation ]
+```
+
+```mermaid
+flowchart TD
+    IN["Windows events / CSV+JSON upload / Radar export / sample data"] --> NORM["Pydantic normalization"]
+    NORM --> TI["Threat intel (AbuseIPDB or offline mock)"]
+    TI --> CORR["SQLite correlation: repeat IP, impossible travel"]
+    CORR --> TRIAGE["Gemini structured triage<br/>(demo: offline heuristic)"]
+    TRIAGE --> MITRE["MITRE ATT&CK mapping"]
+    MITRE --> SOAR["SOAR blocklist"]
+    MITRE --> OUT["Incident report · Sigma/YARA · heatmap"]
 ```
 
 For each event the pipeline:
@@ -200,6 +283,8 @@ Ways to run/host it:
 ├── demo_app.py                 # Public synthetic demo (Streamlit, in-memory)
 ├── demo/                       # Static live demo deployed on Vercel
 ├── render.yaml                 # One-click free demo deploy (Render)
+├── Dockerfile / docker-compose.yml  # One-command safe demo (see above)
+├── CHANGELOG.md / VERSION      # Release history (v1.0.0)
 ├── requirements.txt
 ├── .env.example                # GEMINI_API_KEY / ABUSEIPDB_API_KEY placeholders
 ├── sample_data/                # Demo JSON/CSV security events
@@ -213,6 +298,7 @@ Ways to run/host it:
     ├── triage_engine.py        # Gemini structured triage + MITRE mapping
     ├── demo_data.py            # Synthetic events + fictional intel (RFC 5737)
     ├── demo_triage.py          # Offline heuristic triage for demo mode
+    ├── radar_import.py         # Validate 3D Cyber Radar event handoffs
     ├── detection_export.py     # Sigma/YARA export from a triaged alert
     ├── mitre_heatmap.py        # ATT&CK tactic×technique coverage heatmap
     ├── purple_team.py          # Scripted attack scenarios vs. triage

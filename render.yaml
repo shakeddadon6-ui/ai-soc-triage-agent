@@ -1,0 +1,14 @@
+# One-click free demo on Render: https://render.com/deploy?repo=https://github.com/shakeddadon6-ui/ai-soc-triage-agent
+# Synthetic data only — no API keys or secrets are configured or needed.
+services:
+  - type: web
+    name: ai-soc-triage-demo
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements-demo.txt
+    startCommand: streamlit run demo_app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    envVars:
+      - key: SOC_DEMO_MODE
+        value: "1"
+      - key: PYTHON_VERSION
+        value: "3.12.7"

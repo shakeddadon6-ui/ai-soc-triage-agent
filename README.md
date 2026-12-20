@@ -18,7 +18,7 @@ reduce Tier-1/Tier-2 alert fatigue by combining live endpoint telemetry,
 dynamic log parsing, Threat Intelligence enrichment, historical attack
 correlation, structured LLM reasoning, and automated firewall containment.
 
-## 🧩 One platform: Radar → SOC Triage (v1.0.0)
+## 🧩 One platform: Radar → SOC Triage (v1.1.0)
 
 This is the **triage & containment** half of a two-part security platform.
 [**3D Cyber Radar**](https://github.com/shakeddadon6-ui/3d-cyber-radar)
@@ -53,7 +53,7 @@ flowchart LR
 | Role | Detect & visualize | Triage, correlate, contain |
 | Live demo | <https://3d-cyber-radar.vercel.app> | <https://ai-soc-triage-agent.vercel.app> |
 | One-command run | `docker compose up --build` → :8000 | `docker compose up --build` → :8501 |
-| Version | 1.0.0 | 1.0.0 ([CHANGELOG](CHANGELOG.md)) |
+| Version | 1.1.0 | 1.1.0 ([CHANGELOG](CHANGELOG.md)) |
 
 ### 🐳 Run with Docker (one command, safe demo by default)
 
@@ -295,7 +295,7 @@ Ways to run/host it:
 ├── demo/                       # Static live demo deployed on Vercel
 ├── render.yaml                 # One-click free demo deploy (Render)
 ├── Dockerfile / docker-compose.yml  # One-command safe demo (see above)
-├── CHANGELOG.md / VERSION      # Release history (v1.0.0)
+├── CHANGELOG.md / VERSION      # Release history (v1.1.0)
 ├── requirements.txt
 ├── .env.example                # GEMINI_API_KEY / ABUSEIPDB_API_KEY placeholders
 ├── sample_data/                # Demo JSON/CSV security events
@@ -432,6 +432,14 @@ simulations, Wazuh + Sigma detection rules, and Microsoft Sentinel KQL
 equivalents of the same detections:
 
 - [Real run record, 2026-12-20](lab/REAL-RUN-2026-12-20.md) — full stack on a Windows PC, honest limits, next controlled alert
+
+![Wazuh Threat Hunting evidence, 2026-12-20](lab/evidence/wazuh-threat-hunting-2026-12-20.svg)
+
+Real Wazuh alerts feed straight back into this platform:
+`src/wazuh_import.py` parses Wazuh `alerts.json` (JSONL or array) into the
+triage ingest shape, preserving rule id/level, severity and MITRE mapping
+(sample: [`sample_data/wazuh_alerts.jsonl`](sample_data/wazuh_alerts.jsonl),
+mirroring the recorded brute-force run). SIEM detects → SOC triages.
 - [Lab guide & architecture](lab/README.md) — mermaid diagram, run/teardown, safety rules
 - [Docker Compose stack](lab/docker-compose.yml) · [Sysmon configuration](lab/sysmonconfig.xml)
 - [Controlled attack simulation](lab/attack-simulation.md) — brute-force, PowerShell, and phishing shapes without malware

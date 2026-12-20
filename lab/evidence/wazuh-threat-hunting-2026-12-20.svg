@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="520" rx="18" fill="#0b1220"/>
+  <text x="48" y="62" font-size="30" font-weight="700" fill="#e6f1ff">Wazuh Threat Hunting — real lab run</text>
+  <text x="48" y="94" font-size="17" fill="#8fb3d9">20 Dec 2026 · full stack on the author's Windows PC (Docker Desktop / WSL2) · manager.name: wazuh.manager</text>
+  <text x="48" y="120" font-size="15" fill="#5f7ea6">Evidence card rendered from the dashboard screenshot values; controlled injection, documentation IP 192.0.2.10, no endpoint agent yet.</text>
+
+  <g text-anchor="middle">
+    <rect x="48" y="150" width="258" height="130" rx="12" fill="#101c30" stroke="#1e3a5f"/>
+    <text x="177" y="222" font-size="56" font-weight="700" fill="#2dd4bf">197</text>
+    <text x="177" y="256" font-size="16" fill="#8fb3d9">Total alerts</text>
+
+    <rect x="326" y="150" width="258" height="130" rx="12" fill="#101c30" stroke="#1e3a5f"/>
+    <text x="455" y="222" font-size="56" font-weight="700" fill="#f87171">0</text>
+    <text x="455" y="256" font-size="16" fill="#8fb3d9">Level 12 or above</text>
+
+    <rect x="604" y="150" width="258" height="130" rx="12" fill="#101c30" stroke="#1e3a5f"/>
+    <text x="733" y="222" font-size="56" font-weight="700" fill="#f87171">10</text>
+    <text x="733" y="256" font-size="16" fill="#8fb3d9">Authentication failures</text>
+
+    <rect x="882" y="150" width="270" height="130" rx="12" fill="#101c30" stroke="#1e3a5f"/>
+    <text x="1017" y="222" font-size="56" font-weight="700" fill="#2dd4bf">0</text>
+    <text x="1017" y="256" font-size="16" fill="#8fb3d9">Authentication successes</text>
+  </g>
+
+  <rect x="48" y="312" width="660" height="160" rx="12" fill="#101c30" stroke="#1e3a5f"/>
+  <text x="76" y="352" font-size="19" font-weight="700" fill="#e6f1ff">What happened</text>
+  <text x="76" y="386" font-size="16" fill="#c7d8ee">10 injected failed SSH logins (rule 5760, level 5)</text>
+  <text x="76" y="414" font-size="16" fill="#c7d8ee">correlated into brute force (rule 5763, level 10).</text>
+  <text x="76" y="442" font-size="16" fill="#c7d8ee">Alerts rose 187 → 197; zero successes, zero critical.</text>
+
+  <rect x="728" y="312" width="424" height="160" rx="12" fill="#101c30" stroke="#1e3a5f"/>
+  <text x="756" y="352" font-size="19" font-weight="700" fill="#e6f1ff">Top MITRE ATT&amp;CK</text>
+  <circle cx="786" cy="390" r="9" fill="#2dd4bf"/><text x="808" y="396" font-size="16" fill="#c7d8ee">Password Guessing</text>
+  <circle cx="786" cy="422" r="9" fill="#60a5fa"/><text x="808" y="428" font-size="16" fill="#c7d8ee">SSH</text>
+  <circle cx="786" cy="454" r="9" fill="#f472b6"/><text x="808" y="460" font-size="16" fill="#c7d8ee">Brute Force</text>
+</svg>

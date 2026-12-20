@@ -75,7 +75,7 @@ class RadarImportTests(unittest.TestCase):
 class PlatformPackagingTests(unittest.TestCase):
     def test_version_changelog_readme_agree(self):
         version = (ROOT / "VERSION").read_text().strip()
-        self.assertEqual(version, "1.0.0")
+        self.assertEqual(version, "1.1.0")
         self.assertIn(f"[{version}]", (ROOT / "CHANGELOG.md").read_text())
         readme = (ROOT / "README.md").read_text()
         for marker in ("```mermaid", "docker compose up --build",

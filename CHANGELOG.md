@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-20
+
+### Added
+- **Wazuh alert import** (`src/wazuh_import.py`): parses real Wazuh
+  `alerts.json` (JSONL or array) into the triage ingest shape, preserving
+  rule id/level, severity mapping and MITRE ATT&CK, with untrusted-input
+  sanitization. Sample mirrors the recorded brute-force run
+  (`sample_data/wazuh_alerts.jsonl`). SIEM detects → SOC triages.
+- **Published evidence card** for the real Threat Hunting run
+  (`lab/evidence/wazuh-threat-hunting-2026-12-20.svg`): 197 alerts,
+  10 authentication failures, MITRE Password Guessing / SSH / Brute Force.
+
 ## [1.0.0] - 2026-12-20
 
 First packaged platform release, together with

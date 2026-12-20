@@ -1,0 +1,5946 @@
+{
+ "description": "330 synthetic labeled alerts, 10 attack families + 10 benign-twin families. RFC5737 IPs, .invalid domains. No real telemetry.",
+ "label_meaning": "malicious=escalate, benign=auto-close",
+ "cases": [
+  {
+   "id": "BIG-188",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-188",
+    "timestamp": "2026-03-08T17:15:00Z",
+    "source_ip": "192.0.2.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-1, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-108",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-108",
+    "timestamp": "2026-02-18T07:15:00Z",
+    "source_ip": "203.0.113.27",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 37 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-012",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-012",
+    "timestamp": "2026-02-12T01:15:00Z",
+    "source_ip": "203.0.113.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-5 (31 attempts in 2 minutes)",
+    "failed_attempts": 31
+   }
+  },
+  {
+   "id": "BIG-011",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-011",
+    "timestamp": "2026-02-11T00:15:00Z",
+    "source_ip": "203.0.113.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-4 (30 attempts in 2 minutes)",
+    "failed_attempts": 30
+   }
+  },
+  {
+   "id": "BIG-285",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-285",
+    "timestamp": "2026-03-15T14:15:00Z",
+    "source_ip": "192.0.2.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-2 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-324",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-324",
+    "timestamp": "2026-03-09T18:15:00Z",
+    "source_ip": "192.0.2.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "13 failed MFA pushes denied by user lab-user-2, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-151",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-151",
+    "timestamp": "2026-02-07T06:15:00Z",
+    "source_ip": "203.0.113.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-0 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-181",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-181",
+    "timestamp": "2026-03-01T10:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-0, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-044",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-044",
+    "timestamp": "2026-02-08T07:15:00Z",
+    "source_ip": "203.0.113.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-309",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-309",
+    "timestamp": "2026-03-09T18:15:00Z",
+    "source_ip": "192.0.2.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-194",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-194",
+    "timestamp": "2026-03-14T13:15:00Z",
+    "source_ip": "192.0.2.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-1, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-233",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-233",
+    "timestamp": "2026-03-08T17:15:00Z",
+    "source_ip": "192.0.2.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 12 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-145",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-145",
+    "timestamp": "2026-02-01T00:15:00Z",
+    "source_ip": "203.0.113.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-0 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-189",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-189",
+    "timestamp": "2026-03-09T18:15:00Z",
+    "source_ip": "192.0.2.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-2, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-153",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-153",
+    "timestamp": "2026-02-09T08:15:00Z",
+    "source_ip": "203.0.113.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-2 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-196",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-196",
+    "timestamp": "2026-03-01T10:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-0 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-029",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-029",
+    "timestamp": "2026-02-11T00:15:00Z",
+    "source_ip": "203.0.113.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 30 distinct users, one password, source 203.0.113.20",
+    "failed_attempts": 30
+   }
+  },
+  {
+   "id": "BIG-031",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-031",
+    "timestamp": "2026-02-13T02:15:00Z",
+    "source_ip": "203.0.113.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 32 distinct users, one password, source 203.0.113.22",
+    "failed_attempts": 32
+   }
+  },
+  {
+   "id": "BIG-280",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-280",
+    "timestamp": "2026-03-10T19:15:00Z",
+    "source_ip": "192.0.2.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-3 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-164",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-164",
+    "timestamp": "2026-02-02T01:15:00Z",
+    "source_ip": "203.0.113.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 21 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-043",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-043",
+    "timestamp": "2026-02-07T06:15:00Z",
+    "source_ip": "203.0.113.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-0",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-198",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-198",
+    "timestamp": "2026-03-03T12:15:00Z",
+    "source_ip": "192.0.2.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-2 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-302",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-302",
+    "timestamp": "2026-03-02T11:15:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-004",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-004",
+    "timestamp": "2026-02-04T03:15:00Z",
+    "source_ip": "203.0.113.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-3 (23 attempts in 2 minutes)",
+    "failed_attempts": 23
+   }
+  },
+  {
+   "id": "BIG-139",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-139",
+    "timestamp": "2026-02-13T02:15:00Z",
+    "source_ip": "203.0.113.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 32 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-289",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-289",
+    "timestamp": "2026-03-04T13:15:00Z",
+    "source_ip": "192.0.2.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 8 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-202",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-202",
+    "timestamp": "2026-03-07T16:15:00Z",
+    "source_ip": "192.0.2.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-0 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-125",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-125",
+    "timestamp": "2026-02-17T06:15:00Z",
+    "source_ip": "203.0.113.26",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-135",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-135",
+    "timestamp": "2026-02-09T08:15:00Z",
+    "source_ip": "203.0.113.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 28 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-250",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-250",
+    "timestamp": "2026-03-10T19:15:00Z",
+    "source_ip": "192.0.2.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-3 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-201",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-201",
+    "timestamp": "2026-03-06T15:15:00Z",
+    "source_ip": "192.0.2.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-5 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-140",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-140",
+    "timestamp": "2026-02-14T03:15:00Z",
+    "source_ip": "203.0.113.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 33 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-327",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-327",
+    "timestamp": "2026-03-12T11:15:00Z",
+    "source_ip": "192.0.2.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "16 failed MFA pushes denied by user lab-user-5, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-123",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-123",
+    "timestamp": "2026-02-15T04:15:00Z",
+    "source_ip": "203.0.113.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-220",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-220",
+    "timestamp": "2026-03-10T19:15:00Z",
+    "source_ip": "192.0.2.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-3",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-293",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-293",
+    "timestamp": "2026-03-08T17:15:00Z",
+    "source_ip": "192.0.2.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 12 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-266",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-266",
+    "timestamp": "2026-03-11T10:15:00Z",
+    "source_ip": "192.0.2.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 15 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-243",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-243",
+    "timestamp": "2026-03-03T12:15:00Z",
+    "source_ip": "192.0.2.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-2 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-313",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-313",
+    "timestamp": "2026-03-13T12:15:00Z",
+    "source_ip": "192.0.2.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-045",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-045",
+    "timestamp": "2026-02-09T08:15:00Z",
+    "source_ip": "203.0.113.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-2",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-180",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-180",
+    "timestamp": "2026-02-18T07:15:00Z",
+    "source_ip": "203.0.113.27",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 37 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-119",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-119",
+    "timestamp": "2026-02-11T00:15:00Z",
+    "source_ip": "203.0.113.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-026",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-026",
+    "timestamp": "2026-02-08T07:15:00Z",
+    "source_ip": "203.0.113.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 27 distinct users, one password, source 203.0.113.17",
+    "failed_attempts": 27
+   }
+  },
+  {
+   "id": "BIG-211",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-211",
+    "timestamp": "2026-03-01T10:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-0",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-192",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-192",
+    "timestamp": "2026-03-12T11:15:00Z",
+    "source_ip": "192.0.2.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-5, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-064",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-064",
+    "timestamp": "2026-02-10T09:15:00Z",
+    "source_ip": "203.0.113.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-3 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-161",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-161",
+    "timestamp": "2026-02-17T06:15:00Z",
+    "source_ip": "203.0.113.26",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-4 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-149",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-149",
+    "timestamp": "2026-02-05T04:15:00Z",
+    "source_ip": "203.0.113.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-4 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-167",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-167",
+    "timestamp": "2026-02-05T04:15:00Z",
+    "source_ip": "203.0.113.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 24 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-283",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-283",
+    "timestamp": "2026-03-13T12:15:00Z",
+    "source_ip": "192.0.2.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-0 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-146",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-146",
+    "timestamp": "2026-02-02T01:15:00Z",
+    "source_ip": "203.0.113.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-1 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-184",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-184",
+    "timestamp": "2026-03-04T13:15:00Z",
+    "source_ip": "192.0.2.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-3, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-133",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-133",
+    "timestamp": "2026-02-07T06:15:00Z",
+    "source_ip": "203.0.113.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 26 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-115",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-115",
+    "timestamp": "2026-02-07T06:15:00Z",
+    "source_ip": "203.0.113.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-071",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-071",
+    "timestamp": "2026-02-17T06:15:00Z",
+    "source_ip": "203.0.113.26",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-4 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-303",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-303",
+    "timestamp": "2026-03-03T12:15:00Z",
+    "source_ip": "192.0.2.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-218",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-218",
+    "timestamp": "2026-03-08T17:15:00Z",
+    "source_ip": "192.0.2.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-282",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-282",
+    "timestamp": "2026-03-12T11:15:00Z",
+    "source_ip": "192.0.2.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-5 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-080",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-080",
+    "timestamp": "2026-02-08T07:15:00Z",
+    "source_ip": "203.0.113.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 27 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-281",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-281",
+    "timestamp": "2026-03-11T10:15:00Z",
+    "source_ip": "192.0.2.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-4 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-262",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-262",
+    "timestamp": "2026-03-07T16:15:00Z",
+    "source_ip": "192.0.2.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 11 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-152",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-152",
+    "timestamp": "2026-02-08T07:15:00Z",
+    "source_ip": "203.0.113.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-1 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-325",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-325",
+    "timestamp": "2026-03-10T19:15:00Z",
+    "source_ip": "192.0.2.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "14 failed MFA pushes denied by user lab-user-3, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-101",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-101",
+    "timestamp": "2026-02-11T00:15:00Z",
+    "source_ip": "203.0.113.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 30 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-059",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-059",
+    "timestamp": "2026-02-05T04:15:00Z",
+    "source_ip": "203.0.113.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-4 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-185",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-185",
+    "timestamp": "2026-03-05T14:15:00Z",
+    "source_ip": "192.0.2.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-4, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-168",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-168",
+    "timestamp": "2026-02-06T05:15:00Z",
+    "source_ip": "203.0.113.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 25 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-173",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-173",
+    "timestamp": "2026-02-11T00:15:00Z",
+    "source_ip": "203.0.113.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 30 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-163",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-163",
+    "timestamp": "2026-02-01T00:15:00Z",
+    "source_ip": "203.0.113.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 20 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-058",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-058",
+    "timestamp": "2026-02-04T03:15:00Z",
+    "source_ip": "203.0.113.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-3 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-096",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-096",
+    "timestamp": "2026-02-06T05:15:00Z",
+    "source_ip": "203.0.113.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 25 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-065",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-065",
+    "timestamp": "2026-02-11T00:15:00Z",
+    "source_ip": "203.0.113.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-4 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-113",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-113",
+    "timestamp": "2026-02-05T04:15:00Z",
+    "source_ip": "203.0.113.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-062",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-062",
+    "timestamp": "2026-02-08T07:15:00Z",
+    "source_ip": "203.0.113.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-1 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-264",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-264",
+    "timestamp": "2026-03-09T18:15:00Z",
+    "source_ip": "192.0.2.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 13 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-171",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-171",
+    "timestamp": "2026-02-09T08:15:00Z",
+    "source_ip": "203.0.113.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 28 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-292",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-292",
+    "timestamp": "2026-03-07T16:15:00Z",
+    "source_ip": "192.0.2.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 11 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-182",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-182",
+    "timestamp": "2026-03-02T11:15:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-1, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-238",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-238",
+    "timestamp": "2026-03-13T12:15:00Z",
+    "source_ip": "192.0.2.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 17 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-247",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-247",
+    "timestamp": "2026-03-07T16:15:00Z",
+    "source_ip": "192.0.2.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-0 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-078",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-078",
+    "timestamp": "2026-02-06T05:15:00Z",
+    "source_ip": "203.0.113.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 25 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-150",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-150",
+    "timestamp": "2026-02-06T05:15:00Z",
+    "source_ip": "203.0.113.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-5 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-222",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-222",
+    "timestamp": "2026-03-12T11:15:00Z",
+    "source_ip": "192.0.2.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-5",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-036",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-036",
+    "timestamp": "2026-02-18T07:15:00Z",
+    "source_ip": "203.0.113.27",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 37 distinct users, one password, source 203.0.113.27",
+    "failed_attempts": 37
+   }
+  },
+  {
+   "id": "BIG-187",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-187",
+    "timestamp": "2026-03-07T16:15:00Z",
+    "source_ip": "192.0.2.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-0, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-033",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-033",
+    "timestamp": "2026-02-15T04:15:00Z",
+    "source_ip": "203.0.113.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 34 distinct users, one password, source 203.0.113.24",
+    "failed_attempts": 34
+   }
+  },
+  {
+   "id": "BIG-039",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-039",
+    "timestamp": "2026-02-03T02:15:00Z",
+    "source_ip": "203.0.113.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-2",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-308",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-308",
+    "timestamp": "2026-03-08T17:15:00Z",
+    "source_ip": "192.0.2.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-035",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-035",
+    "timestamp": "2026-02-17T06:15:00Z",
+    "source_ip": "203.0.113.26",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 36 distinct users, one password, source 203.0.113.26",
+    "failed_attempts": 36
+   }
+  },
+  {
+   "id": "BIG-271",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-271",
+    "timestamp": "2026-03-01T10:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-0 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-130",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-130",
+    "timestamp": "2026-02-04T03:15:00Z",
+    "source_ip": "203.0.113.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 23 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-251",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-251",
+    "timestamp": "2026-03-11T10:15:00Z",
+    "source_ip": "192.0.2.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-4 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-257",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-257",
+    "timestamp": "2026-03-02T11:15:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 6 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-213",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-213",
+    "timestamp": "2026-03-03T12:15:00Z",
+    "source_ip": "192.0.2.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-2",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-105",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-105",
+    "timestamp": "2026-02-15T04:15:00Z",
+    "source_ip": "203.0.113.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 34 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-206",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-206",
+    "timestamp": "2026-03-11T10:15:00Z",
+    "source_ip": "192.0.2.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-4 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-183",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-183",
+    "timestamp": "2026-03-03T12:15:00Z",
+    "source_ip": "192.0.2.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-2, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-207",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-207",
+    "timestamp": "2026-03-12T11:15:00Z",
+    "source_ip": "192.0.2.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-5 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-219",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-219",
+    "timestamp": "2026-03-09T18:15:00Z",
+    "source_ip": "192.0.2.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-2",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-023",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-023",
+    "timestamp": "2026-02-05T04:15:00Z",
+    "source_ip": "203.0.113.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 24 distinct users, one password, source 203.0.113.14",
+    "failed_attempts": 24
+   }
+  },
+  {
+   "id": "BIG-106",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-106",
+    "timestamp": "2026-02-16T05:15:00Z",
+    "source_ip": "203.0.113.25",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 35 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-176",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-176",
+    "timestamp": "2026-02-14T03:15:00Z",
+    "source_ip": "203.0.113.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 33 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-304",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-304",
+    "timestamp": "2026-03-04T13:15:00Z",
+    "source_ip": "192.0.2.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-142",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-142",
+    "timestamp": "2026-02-16T05:15:00Z",
+    "source_ip": "203.0.113.25",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 35 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-024",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-024",
+    "timestamp": "2026-02-06T05:15:00Z",
+    "source_ip": "203.0.113.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 25 distinct users, one password, source 203.0.113.15",
+    "failed_attempts": 25
+   }
+  },
+  {
+   "id": "BIG-217",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-217",
+    "timestamp": "2026-03-07T16:15:00Z",
+    "source_ip": "192.0.2.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-0",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-056",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-056",
+    "timestamp": "2026-02-02T01:15:00Z",
+    "source_ip": "203.0.113.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-1 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-301",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-301",
+    "timestamp": "2026-03-01T10:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-014",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-014",
+    "timestamp": "2026-02-14T03:15:00Z",
+    "source_ip": "203.0.113.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-1 (33 attempts in 2 minutes)",
+    "failed_attempts": 33
+   }
+  },
+  {
+   "id": "BIG-210",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-210",
+    "timestamp": "2026-03-15T14:15:00Z",
+    "source_ip": "192.0.2.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-2 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-273",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-273",
+    "timestamp": "2026-03-03T12:15:00Z",
+    "source_ip": "192.0.2.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-2 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-165",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-165",
+    "timestamp": "2026-02-03T02:15:00Z",
+    "source_ip": "203.0.113.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 22 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-141",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-141",
+    "timestamp": "2026-02-15T04:15:00Z",
+    "source_ip": "203.0.113.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 34 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-042",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-042",
+    "timestamp": "2026-02-06T05:15:00Z",
+    "source_ip": "203.0.113.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-5",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-103",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-103",
+    "timestamp": "2026-02-13T02:15:00Z",
+    "source_ip": "203.0.113.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 32 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-252",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-252",
+    "timestamp": "2026-03-12T11:15:00Z",
+    "source_ip": "192.0.2.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-5 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-118",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-118",
+    "timestamp": "2026-02-10T09:15:00Z",
+    "source_ip": "203.0.113.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-239",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-239",
+    "timestamp": "2026-03-14T13:15:00Z",
+    "source_ip": "192.0.2.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 18 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-246",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-246",
+    "timestamp": "2026-03-06T15:15:00Z",
+    "source_ip": "192.0.2.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-5 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-236",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-236",
+    "timestamp": "2026-03-11T10:15:00Z",
+    "source_ip": "192.0.2.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 15 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-122",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-122",
+    "timestamp": "2026-02-14T03:15:00Z",
+    "source_ip": "203.0.113.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-295",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-295",
+    "timestamp": "2026-03-10T19:15:00Z",
+    "source_ip": "192.0.2.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 14 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-147",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-147",
+    "timestamp": "2026-02-03T02:15:00Z",
+    "source_ip": "203.0.113.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-2 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-227",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-227",
+    "timestamp": "2026-03-02T11:15:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 6 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-025",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-025",
+    "timestamp": "2026-02-07T06:15:00Z",
+    "source_ip": "203.0.113.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 26 distinct users, one password, source 203.0.113.16",
+    "failed_attempts": 26
+   }
+  },
+  {
+   "id": "BIG-053",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-053",
+    "timestamp": "2026-02-17T06:15:00Z",
+    "source_ip": "203.0.113.26",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-4",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-111",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-111",
+    "timestamp": "2026-02-03T02:15:00Z",
+    "source_ip": "203.0.113.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-034",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-034",
+    "timestamp": "2026-02-16T05:15:00Z",
+    "source_ip": "203.0.113.25",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 35 distinct users, one password, source 203.0.113.25",
+    "failed_attempts": 35
+   }
+  },
+  {
+   "id": "BIG-274",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-274",
+    "timestamp": "2026-03-04T13:15:00Z",
+    "source_ip": "192.0.2.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-3 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-248",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-248",
+    "timestamp": "2026-03-08T17:15:00Z",
+    "source_ip": "192.0.2.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-1 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-272",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-272",
+    "timestamp": "2026-03-02T11:15:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-1 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-022",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-022",
+    "timestamp": "2026-02-04T03:15:00Z",
+    "source_ip": "203.0.113.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 23 distinct users, one password, source 203.0.113.13",
+    "failed_attempts": 23
+   }
+  },
+  {
+   "id": "BIG-087",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-087",
+    "timestamp": "2026-02-15T04:15:00Z",
+    "source_ip": "203.0.113.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 34 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-126",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-126",
+    "timestamp": "2026-02-18T07:15:00Z",
+    "source_ip": "203.0.113.27",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-267",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-267",
+    "timestamp": "2026-03-12T11:15:00Z",
+    "source_ip": "192.0.2.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 16 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-072",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-072",
+    "timestamp": "2026-02-18T07:15:00Z",
+    "source_ip": "203.0.113.27",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-5 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-018",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-018",
+    "timestamp": "2026-02-18T07:15:00Z",
+    "source_ip": "203.0.113.27",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-5 (37 attempts in 2 minutes)",
+    "failed_attempts": 37
+   }
+  },
+  {
+   "id": "BIG-054",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-054",
+    "timestamp": "2026-02-18T07:15:00Z",
+    "source_ip": "203.0.113.27",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-5",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-102",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-102",
+    "timestamp": "2026-02-12T01:15:00Z",
+    "source_ip": "203.0.113.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 31 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-074",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-074",
+    "timestamp": "2026-02-02T01:15:00Z",
+    "source_ip": "203.0.113.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 21 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-322",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-322",
+    "timestamp": "2026-03-07T16:15:00Z",
+    "source_ip": "192.0.2.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "11 failed MFA pushes denied by user lab-user-0, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-137",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-137",
+    "timestamp": "2026-02-11T00:15:00Z",
+    "source_ip": "203.0.113.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 30 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-061",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-061",
+    "timestamp": "2026-02-07T06:15:00Z",
+    "source_ip": "203.0.113.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-0 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-306",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-306",
+    "timestamp": "2026-03-06T15:15:00Z",
+    "source_ip": "192.0.2.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-083",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-083",
+    "timestamp": "2026-02-11T00:15:00Z",
+    "source_ip": "203.0.113.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 30 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-110",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-110",
+    "timestamp": "2026-02-02T01:15:00Z",
+    "source_ip": "203.0.113.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-157",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-157",
+    "timestamp": "2026-02-13T02:15:00Z",
+    "source_ip": "203.0.113.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-0 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-127",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-127",
+    "timestamp": "2026-02-01T00:15:00Z",
+    "source_ip": "203.0.113.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 20 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-073",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-073",
+    "timestamp": "2026-02-01T00:15:00Z",
+    "source_ip": "203.0.113.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 20 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-155",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-155",
+    "timestamp": "2026-02-11T00:15:00Z",
+    "source_ip": "203.0.113.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-4 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-307",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-307",
+    "timestamp": "2026-03-07T16:15:00Z",
+    "source_ip": "192.0.2.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-099",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-099",
+    "timestamp": "2026-02-09T08:15:00Z",
+    "source_ip": "203.0.113.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 28 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-020",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-020",
+    "timestamp": "2026-02-02T01:15:00Z",
+    "source_ip": "203.0.113.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 21 distinct users, one password, source 203.0.113.11",
+    "failed_attempts": 21
+   }
+  },
+  {
+   "id": "BIG-234",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-234",
+    "timestamp": "2026-03-09T18:15:00Z",
+    "source_ip": "192.0.2.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 13 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-212",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-212",
+    "timestamp": "2026-03-02T11:15:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-319",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-319",
+    "timestamp": "2026-03-04T13:15:00Z",
+    "source_ip": "192.0.2.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "8 failed MFA pushes denied by user lab-user-3, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-158",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-158",
+    "timestamp": "2026-02-14T03:15:00Z",
+    "source_ip": "203.0.113.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-1 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-114",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-114",
+    "timestamp": "2026-02-06T05:15:00Z",
+    "source_ip": "203.0.113.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-329",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-329",
+    "timestamp": "2026-03-14T13:15:00Z",
+    "source_ip": "192.0.2.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "18 failed MFA pushes denied by user lab-user-1, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-241",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-241",
+    "timestamp": "2026-03-01T10:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-0 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-162",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-162",
+    "timestamp": "2026-02-18T07:15:00Z",
+    "source_ip": "203.0.113.27",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-5 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-160",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-160",
+    "timestamp": "2026-02-16T05:15:00Z",
+    "source_ip": "203.0.113.25",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-3 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-226",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-226",
+    "timestamp": "2026-03-01T10:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 5 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-174",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-174",
+    "timestamp": "2026-02-12T01:15:00Z",
+    "source_ip": "203.0.113.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 31 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-027",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-027",
+    "timestamp": "2026-02-09T08:15:00Z",
+    "source_ip": "203.0.113.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 28 distinct users, one password, source 203.0.113.18",
+    "failed_attempts": 28
+   }
+  },
+  {
+   "id": "BIG-197",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-197",
+    "timestamp": "2026-03-02T11:15:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-1 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-177",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-177",
+    "timestamp": "2026-02-15T04:15:00Z",
+    "source_ip": "203.0.113.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 34 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-277",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-277",
+    "timestamp": "2026-03-07T16:15:00Z",
+    "source_ip": "192.0.2.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-0 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-199",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-199",
+    "timestamp": "2026-03-04T13:15:00Z",
+    "source_ip": "192.0.2.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-3 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-009",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-009",
+    "timestamp": "2026-02-09T08:15:00Z",
+    "source_ip": "203.0.113.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-2 (28 attempts in 2 minutes)",
+    "failed_attempts": 28
+   }
+  },
+  {
+   "id": "BIG-017",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-017",
+    "timestamp": "2026-02-17T06:15:00Z",
+    "source_ip": "203.0.113.26",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-4 (36 attempts in 2 minutes)",
+    "failed_attempts": 36
+   }
+  },
+  {
+   "id": "BIG-208",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-208",
+    "timestamp": "2026-03-13T12:15:00Z",
+    "source_ip": "192.0.2.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-0 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-225",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-225",
+    "timestamp": "2026-03-15T14:15:00Z",
+    "source_ip": "192.0.2.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-2",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-070",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-070",
+    "timestamp": "2026-02-16T05:15:00Z",
+    "source_ip": "203.0.113.25",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-3 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-288",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-288",
+    "timestamp": "2026-03-03T12:15:00Z",
+    "source_ip": "192.0.2.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 7 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-230",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-230",
+    "timestamp": "2026-03-05T14:15:00Z",
+    "source_ip": "192.0.2.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 9 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-318",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-318",
+    "timestamp": "2026-03-03T12:15:00Z",
+    "source_ip": "192.0.2.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "7 failed MFA pushes denied by user lab-user-2, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-317",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-317",
+    "timestamp": "2026-03-02T11:15:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "6 failed MFA pushes denied by user lab-user-1, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-193",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-193",
+    "timestamp": "2026-03-13T12:15:00Z",
+    "source_ip": "192.0.2.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-0, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-144",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-144",
+    "timestamp": "2026-02-18T07:15:00Z",
+    "source_ip": "203.0.113.27",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 37 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-323",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-323",
+    "timestamp": "2026-03-08T17:15:00Z",
+    "source_ip": "192.0.2.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "12 failed MFA pushes denied by user lab-user-1, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-143",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-143",
+    "timestamp": "2026-02-17T06:15:00Z",
+    "source_ip": "203.0.113.26",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 36 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-321",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-321",
+    "timestamp": "2026-03-06T15:15:00Z",
+    "source_ip": "192.0.2.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "10 failed MFA pushes denied by user lab-user-5, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-276",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-276",
+    "timestamp": "2026-03-06T15:15:00Z",
+    "source_ip": "192.0.2.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-5 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-095",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-095",
+    "timestamp": "2026-02-05T04:15:00Z",
+    "source_ip": "203.0.113.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 24 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-178",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-178",
+    "timestamp": "2026-02-16T05:15:00Z",
+    "source_ip": "203.0.113.25",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 35 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-328",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-328",
+    "timestamp": "2026-03-13T12:15:00Z",
+    "source_ip": "192.0.2.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "17 failed MFA pushes denied by user lab-user-0, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-191",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-191",
+    "timestamp": "2026-03-11T10:15:00Z",
+    "source_ip": "192.0.2.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-4, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-169",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-169",
+    "timestamp": "2026-02-07T06:15:00Z",
+    "source_ip": "203.0.113.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 26 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-232",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-232",
+    "timestamp": "2026-03-07T16:15:00Z",
+    "source_ip": "192.0.2.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 11 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-253",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-253",
+    "timestamp": "2026-03-13T12:15:00Z",
+    "source_ip": "192.0.2.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-0 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-001",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-001",
+    "timestamp": "2026-02-01T00:15:00Z",
+    "source_ip": "203.0.113.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-0 (20 attempts in 2 minutes)",
+    "failed_attempts": 20
+   }
+  },
+  {
+   "id": "BIG-261",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-261",
+    "timestamp": "2026-03-06T15:15:00Z",
+    "source_ip": "192.0.2.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 10 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-204",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-204",
+    "timestamp": "2026-03-09T18:15:00Z",
+    "source_ip": "192.0.2.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-2 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-195",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-195",
+    "timestamp": "2026-03-15T14:15:00Z",
+    "source_ip": "192.0.2.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-2, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-240",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-240",
+    "timestamp": "2026-03-15T14:15:00Z",
+    "source_ip": "192.0.2.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 19 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-159",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-159",
+    "timestamp": "2026-02-15T04:15:00Z",
+    "source_ip": "203.0.113.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-2 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-088",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-088",
+    "timestamp": "2026-02-16T05:15:00Z",
+    "source_ip": "203.0.113.25",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 35 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-057",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-057",
+    "timestamp": "2026-02-03T02:15:00Z",
+    "source_ip": "203.0.113.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-2 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-055",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-055",
+    "timestamp": "2026-02-01T00:15:00Z",
+    "source_ip": "203.0.113.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-0 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-046",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-046",
+    "timestamp": "2026-02-10T09:15:00Z",
+    "source_ip": "203.0.113.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-3",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-008",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-008",
+    "timestamp": "2026-02-08T07:15:00Z",
+    "source_ip": "203.0.113.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-1 (27 attempts in 2 minutes)",
+    "failed_attempts": 27
+   }
+  },
+  {
+   "id": "BIG-006",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-006",
+    "timestamp": "2026-02-06T05:15:00Z",
+    "source_ip": "203.0.113.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-5 (25 attempts in 2 minutes)",
+    "failed_attempts": 25
+   }
+  },
+  {
+   "id": "BIG-300",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-300",
+    "timestamp": "2026-03-15T14:15:00Z",
+    "source_ip": "192.0.2.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 19 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-200",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-200",
+    "timestamp": "2026-03-05T14:15:00Z",
+    "source_ip": "192.0.2.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-4 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-270",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-270",
+    "timestamp": "2026-03-15T14:15:00Z",
+    "source_ip": "192.0.2.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 19 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-138",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-138",
+    "timestamp": "2026-02-12T01:15:00Z",
+    "source_ip": "203.0.113.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 31 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-063",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-063",
+    "timestamp": "2026-02-09T08:15:00Z",
+    "source_ip": "203.0.113.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-2 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-287",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-287",
+    "timestamp": "2026-03-02T11:15:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 6 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-286",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-286",
+    "timestamp": "2026-03-01T10:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 5 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-092",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-092",
+    "timestamp": "2026-02-02T01:15:00Z",
+    "source_ip": "203.0.113.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 21 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-005",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-005",
+    "timestamp": "2026-02-05T04:15:00Z",
+    "source_ip": "203.0.113.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-4 (24 attempts in 2 minutes)",
+    "failed_attempts": 24
+   }
+  },
+  {
+   "id": "BIG-098",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-098",
+    "timestamp": "2026-02-08T07:15:00Z",
+    "source_ip": "203.0.113.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 27 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-214",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-214",
+    "timestamp": "2026-03-04T13:15:00Z",
+    "source_ip": "192.0.2.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-3",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-021",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-021",
+    "timestamp": "2026-02-03T02:15:00Z",
+    "source_ip": "203.0.113.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 22 distinct users, one password, source 203.0.113.12",
+    "failed_attempts": 22
+   }
+  },
+  {
+   "id": "BIG-156",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-156",
+    "timestamp": "2026-02-12T01:15:00Z",
+    "source_ip": "203.0.113.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-5 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-228",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-228",
+    "timestamp": "2026-03-03T12:15:00Z",
+    "source_ip": "192.0.2.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 7 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-060",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-060",
+    "timestamp": "2026-02-06T05:15:00Z",
+    "source_ip": "203.0.113.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-5 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-091",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-091",
+    "timestamp": "2026-02-01T00:15:00Z",
+    "source_ip": "203.0.113.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 20 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-007",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-007",
+    "timestamp": "2026-02-07T06:15:00Z",
+    "source_ip": "203.0.113.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-0 (26 attempts in 2 minutes)",
+    "failed_attempts": 26
+   }
+  },
+  {
+   "id": "BIG-312",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-312",
+    "timestamp": "2026-03-12T11:15:00Z",
+    "source_ip": "192.0.2.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-116",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-116",
+    "timestamp": "2026-02-08T07:15:00Z",
+    "source_ip": "203.0.113.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-235",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-235",
+    "timestamp": "2026-03-10T19:15:00Z",
+    "source_ip": "192.0.2.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 14 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-067",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-067",
+    "timestamp": "2026-02-13T02:15:00Z",
+    "source_ip": "203.0.113.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-0 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-255",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-255",
+    "timestamp": "2026-03-15T14:15:00Z",
+    "source_ip": "192.0.2.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-2 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-079",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-079",
+    "timestamp": "2026-02-07T06:15:00Z",
+    "source_ip": "203.0.113.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 26 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-179",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-179",
+    "timestamp": "2026-02-17T06:15:00Z",
+    "source_ip": "203.0.113.26",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 36 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-037",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-037",
+    "timestamp": "2026-02-01T00:15:00Z",
+    "source_ip": "203.0.113.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-0",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-100",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-100",
+    "timestamp": "2026-02-10T09:15:00Z",
+    "source_ip": "203.0.113.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 29 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-275",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-275",
+    "timestamp": "2026-03-05T14:15:00Z",
+    "source_ip": "192.0.2.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-4 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-041",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-041",
+    "timestamp": "2026-02-05T04:15:00Z",
+    "source_ip": "203.0.113.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-4",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-030",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-030",
+    "timestamp": "2026-02-12T01:15:00Z",
+    "source_ip": "203.0.113.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 31 distinct users, one password, source 203.0.113.21",
+    "failed_attempts": 31
+   }
+  },
+  {
+   "id": "BIG-305",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-305",
+    "timestamp": "2026-03-05T14:15:00Z",
+    "source_ip": "192.0.2.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-186",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-186",
+    "timestamp": "2026-03-06T15:15:00Z",
+    "source_ip": "192.0.2.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-5, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-051",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-051",
+    "timestamp": "2026-02-15T04:15:00Z",
+    "source_ip": "203.0.113.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-2",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-076",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-076",
+    "timestamp": "2026-02-04T03:15:00Z",
+    "source_ip": "203.0.113.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 23 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-136",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-136",
+    "timestamp": "2026-02-10T09:15:00Z",
+    "source_ip": "203.0.113.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 29 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-330",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-330",
+    "timestamp": "2026-03-15T14:15:00Z",
+    "source_ip": "192.0.2.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "19 failed MFA pushes denied by user lab-user-2, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-314",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-314",
+    "timestamp": "2026-03-14T13:15:00Z",
+    "source_ip": "192.0.2.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-066",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-066",
+    "timestamp": "2026-02-12T01:15:00Z",
+    "source_ip": "203.0.113.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-5 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-260",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-260",
+    "timestamp": "2026-03-05T14:15:00Z",
+    "source_ip": "192.0.2.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 9 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-284",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-284",
+    "timestamp": "2026-03-14T13:15:00Z",
+    "source_ip": "192.0.2.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-1 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-231",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-231",
+    "timestamp": "2026-03-06T15:15:00Z",
+    "source_ip": "192.0.2.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 10 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-278",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-278",
+    "timestamp": "2026-03-08T17:15:00Z",
+    "source_ip": "192.0.2.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-1 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-048",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-048",
+    "timestamp": "2026-02-12T01:15:00Z",
+    "source_ip": "203.0.113.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-5",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-075",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-075",
+    "timestamp": "2026-02-03T02:15:00Z",
+    "source_ip": "203.0.113.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 22 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-170",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-170",
+    "timestamp": "2026-02-08T07:15:00Z",
+    "source_ip": "203.0.113.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 27 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-013",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-013",
+    "timestamp": "2026-02-13T02:15:00Z",
+    "source_ip": "203.0.113.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-0 (32 attempts in 2 minutes)",
+    "failed_attempts": 32
+   }
+  },
+  {
+   "id": "BIG-237",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-237",
+    "timestamp": "2026-03-12T11:15:00Z",
+    "source_ip": "192.0.2.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 16 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-316",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-316",
+    "timestamp": "2026-03-01T10:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "5 failed MFA pushes denied by user lab-user-0, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-081",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-081",
+    "timestamp": "2026-02-09T08:15:00Z",
+    "source_ip": "203.0.113.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 28 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-256",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-256",
+    "timestamp": "2026-03-01T10:15:00Z",
+    "source_ip": "192.0.2.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 5 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-112",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-112",
+    "timestamp": "2026-02-04T03:15:00Z",
+    "source_ip": "203.0.113.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-010",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-010",
+    "timestamp": "2026-02-10T09:15:00Z",
+    "source_ip": "203.0.113.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-3 (29 attempts in 2 minutes)",
+    "failed_attempts": 29
+   }
+  },
+  {
+   "id": "BIG-242",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-242",
+    "timestamp": "2026-03-02T11:15:00Z",
+    "source_ip": "192.0.2.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-1 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-016",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-016",
+    "timestamp": "2026-02-16T05:15:00Z",
+    "source_ip": "203.0.113.25",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-3 (35 attempts in 2 minutes)",
+    "failed_attempts": 35
+   }
+  },
+  {
+   "id": "BIG-050",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-050",
+    "timestamp": "2026-02-14T03:15:00Z",
+    "source_ip": "203.0.113.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-097",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-097",
+    "timestamp": "2026-02-07T06:15:00Z",
+    "source_ip": "203.0.113.16",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 26 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-254",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-254",
+    "timestamp": "2026-03-14T13:15:00Z",
+    "source_ip": "192.0.2.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-1 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-172",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-172",
+    "timestamp": "2026-02-10T09:15:00Z",
+    "source_ip": "203.0.113.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 29 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-166",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-166",
+    "timestamp": "2026-02-04T03:15:00Z",
+    "source_ip": "203.0.113.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 23 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-129",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-129",
+    "timestamp": "2026-02-03T02:15:00Z",
+    "source_ip": "203.0.113.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 22 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-268",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-268",
+    "timestamp": "2026-03-13T12:15:00Z",
+    "source_ip": "192.0.2.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 17 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-296",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-296",
+    "timestamp": "2026-03-11T10:15:00Z",
+    "source_ip": "192.0.2.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 15 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-298",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-298",
+    "timestamp": "2026-03-13T12:15:00Z",
+    "source_ip": "192.0.2.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 17 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-216",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-216",
+    "timestamp": "2026-03-06T15:15:00Z",
+    "source_ip": "192.0.2.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-5",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-326",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-326",
+    "timestamp": "2026-03-11T10:15:00Z",
+    "source_ip": "192.0.2.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "15 failed MFA pushes denied by user lab-user-4, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-320",
+   "family": "sso_spray_guard",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1110.003",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-320",
+    "timestamp": "2026-03-05T14:15:00Z",
+    "source_ip": "192.0.2.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "9 failed MFA pushes denied by user lab-user-4, no success",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-121",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-121",
+    "timestamp": "2026-02-13T02:15:00Z",
+    "source_ip": "203.0.113.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-040",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-040",
+    "timestamp": "2026-02-04T03:15:00Z",
+    "source_ip": "203.0.113.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-3",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-259",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-259",
+    "timestamp": "2026-03-04T13:15:00Z",
+    "source_ip": "192.0.2.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 8 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-265",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-265",
+    "timestamp": "2026-03-10T19:15:00Z",
+    "source_ip": "192.0.2.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 14 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-086",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-086",
+    "timestamp": "2026-02-14T03:15:00Z",
+    "source_ip": "203.0.113.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 33 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-132",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-132",
+    "timestamp": "2026-02-06T05:15:00Z",
+    "source_ip": "203.0.113.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 25 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-279",
+   "family": "newsletter_click",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1566.002",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-279",
+    "timestamp": "2026-03-09T18:15:00Z",
+    "source_ip": "192.0.2.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-2 clicked newsletter, SPF/DKIM/DMARC pass",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-128",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-128",
+    "timestamp": "2026-02-02T01:15:00Z",
+    "source_ip": "203.0.113.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 21 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-244",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-244",
+    "timestamp": "2026-03-04T13:15:00Z",
+    "source_ip": "192.0.2.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-3 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-069",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-069",
+    "timestamp": "2026-02-15T04:15:00Z",
+    "source_ip": "203.0.113.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-2 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-089",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-089",
+    "timestamp": "2026-02-17T06:15:00Z",
+    "source_ip": "203.0.113.26",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 36 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-311",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-311",
+    "timestamp": "2026-03-11T10:15:00Z",
+    "source_ip": "192.0.2.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-224",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-224",
+    "timestamp": "2026-03-14T13:15:00Z",
+    "source_ip": "192.0.2.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-052",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-052",
+    "timestamp": "2026-02-16T05:15:00Z",
+    "source_ip": "203.0.113.25",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-3",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-107",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-107",
+    "timestamp": "2026-02-17T06:15:00Z",
+    "source_ip": "203.0.113.26",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 36 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-249",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-249",
+    "timestamp": "2026-03-09T18:15:00Z",
+    "source_ip": "192.0.2.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-2 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-294",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-294",
+    "timestamp": "2026-03-09T18:15:00Z",
+    "source_ip": "192.0.2.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 13 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-082",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-082",
+    "timestamp": "2026-02-10T09:15:00Z",
+    "source_ip": "203.0.113.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 29 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-299",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-299",
+    "timestamp": "2026-03-14T13:15:00Z",
+    "source_ip": "192.0.2.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 18 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-190",
+   "family": "vpn_travel",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1078",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-190",
+    "timestamp": "2026-03-10T19:15:00Z",
+    "source_ip": "192.0.2.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in via corporate VPN exit, user lab-user-3, device compliant",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-047",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-047",
+    "timestamp": "2026-02-11T00:15:00Z",
+    "source_ip": "203.0.113.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-4",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-245",
+   "family": "admin_change",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1068",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-245",
+    "timestamp": "2026-03-05T14:15:00Z",
+    "source_ip": "192.0.2.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-4 added to group under approved change CHG-1001",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-310",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-310",
+    "timestamp": "2026-03-10T19:15:00Z",
+    "source_ip": "192.0.2.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-315",
+   "family": "it_powershell",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1059.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-315",
+    "timestamp": "2026-03-15T14:15:00Z",
+    "source_ip": "192.0.2.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "Signed IT script powershell -File inventory.ps1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-175",
+   "family": "data_exfiltration",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1048",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-175",
+    "timestamp": "2026-02-13T02:15:00Z",
+    "source_ip": "203.0.113.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Egress 32 MB to documentation-range host outside baseline",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-120",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-120",
+    "timestamp": "2026-02-12T01:15:00Z",
+    "source_ip": "203.0.113.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-085",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-085",
+    "timestamp": "2026-02-13T02:15:00Z",
+    "source_ip": "203.0.113.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 32 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-038",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-038",
+    "timestamp": "2026-02-02T01:15:00Z",
+    "source_ip": "203.0.113.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-1",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-229",
+   "family": "backup_job",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1048",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-229",
+    "timestamp": "2026-03-04T13:15:00Z",
+    "source_ip": "192.0.2.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_EGRESS",
+    "raw_message": "Scheduled backup egress 8 MB to approved storage",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-203",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-203",
+    "timestamp": "2026-03-08T17:15:00Z",
+    "source_ip": "192.0.2.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-1 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-258",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-258",
+    "timestamp": "2026-03-03T12:15:00Z",
+    "source_ip": "192.0.2.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 7 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-019",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-019",
+    "timestamp": "2026-02-01T00:15:00Z",
+    "source_ip": "203.0.113.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 20 distinct users, one password, source 203.0.113.10",
+    "failed_attempts": 20
+   }
+  },
+  {
+   "id": "BIG-002",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-002",
+    "timestamp": "2026-02-02T01:15:00Z",
+    "source_ip": "203.0.113.11",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-1 (21 attempts in 2 minutes)",
+    "failed_attempts": 21
+   }
+  },
+  {
+   "id": "BIG-077",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-077",
+    "timestamp": "2026-02-05T04:15:00Z",
+    "source_ip": "203.0.113.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 24 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-221",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-221",
+    "timestamp": "2026-03-11T10:15:00Z",
+    "source_ip": "192.0.2.20",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-4",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-297",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-297",
+    "timestamp": "2026-03-12T11:15:00Z",
+    "source_ip": "192.0.2.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 16 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-094",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-094",
+    "timestamp": "2026-02-04T03:15:00Z",
+    "source_ip": "203.0.113.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 23 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-131",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-131",
+    "timestamp": "2026-02-05T04:15:00Z",
+    "source_ip": "203.0.113.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 24 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-032",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-032",
+    "timestamp": "2026-02-14T03:15:00Z",
+    "source_ip": "203.0.113.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 33 distinct users, one password, source 203.0.113.23",
+    "failed_attempts": 33
+   }
+  },
+  {
+   "id": "BIG-154",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-154",
+    "timestamp": "2026-02-10T09:15:00Z",
+    "source_ip": "203.0.113.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-3 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-093",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-093",
+    "timestamp": "2026-02-03T02:15:00Z",
+    "source_ip": "203.0.113.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 22 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-068",
+   "family": "phishing_click",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1566.002",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-068",
+    "timestamp": "2026-02-14T03:15:00Z",
+    "source_ip": "203.0.113.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "EMAIL_CLICK",
+    "raw_message": "User lab-user-1 clicked URL in message failing DMARC alignment",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-104",
+   "family": "c2_beaconing",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1071.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-104",
+    "timestamp": "2026-02-14T03:15:00Z",
+    "source_ip": "203.0.113.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Periodic beacon every 60s jitter 5%, 33 connections",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-015",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-015",
+    "timestamp": "2026-02-15T04:15:00Z",
+    "source_ip": "203.0.113.24",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-2 (34 attempts in 2 minutes)",
+    "failed_attempts": 34
+   }
+  },
+  {
+   "id": "BIG-290",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-290",
+    "timestamp": "2026-03-05T14:15:00Z",
+    "source_ip": "192.0.2.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 9 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-003",
+   "family": "brute_force",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1110",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-003",
+    "timestamp": "2026-02-03T02:15:00Z",
+    "source_ip": "203.0.113.12",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-2 (22 attempts in 2 minutes)",
+    "failed_attempts": 22
+   }
+  },
+  {
+   "id": "BIG-223",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-223",
+    "timestamp": "2026-03-13T12:15:00Z",
+    "source_ip": "192.0.2.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-0",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-049",
+   "family": "impossible_travel",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1078",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-049",
+    "timestamp": "2026-02-13T02:15:00Z",
+    "source_ip": "203.0.113.22",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "SIGNIN_SUCCESS",
+    "raw_message": "Successful sign-in, impossible travel velocity, user lab-user-0",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-291",
+   "family": "monitoring_scan",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1046",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-291",
+    "timestamp": "2026-03-06T15:15:00Z",
+    "source_ip": "192.0.2.15",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Authorized vulnerability assessment, 10 ports, scheduled window",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-084",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-084",
+    "timestamp": "2026-02-12T01:15:00Z",
+    "source_ip": "203.0.113.21",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 31 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-134",
+   "family": "port_scan",
+   "label": "malicious",
+   "abuse_score": 80,
+   "expected_technique": "T1046",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-134",
+    "timestamp": "2026-02-08T07:15:00Z",
+    "source_ip": "203.0.113.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "NETWORK_SCAN",
+    "raw_message": "Port scan 27 ports in 60 seconds",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-124",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 95,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-124",
+    "timestamp": "2026-02-16T05:15:00Z",
+    "source_ip": "203.0.113.25",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-109",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-109",
+    "timestamp": "2026-02-01T00:15:00Z",
+    "source_ip": "203.0.113.10",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-0",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-028",
+   "family": "password_spray",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1110.003",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-028",
+    "timestamp": "2026-02-10T09:15:00Z",
+    "source_ip": "203.0.113.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "AUTH_FAILURE",
+    "raw_message": "Password spray: 29 distinct users, one password, source 203.0.113.19",
+    "failed_attempts": 29
+   }
+  },
+  {
+   "id": "BIG-209",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 10,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-209",
+    "timestamp": "2026-03-14T13:15:00Z",
+    "source_ip": "192.0.2.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-1 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-269",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-269",
+    "timestamp": "2026-03-14T13:15:00Z",
+    "source_ip": "192.0.2.23",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 18 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-090",
+   "family": "dns_tunneling",
+   "label": "malicious",
+   "abuse_score": 98,
+   "expected_technique": "T1071.004",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-090",
+    "timestamp": "2026-02-18T07:15:00Z",
+    "source_ip": "203.0.113.27",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-5",
+    "event_type": "DNS_QUERY",
+    "raw_message": "High-entropy DNS TXT queries, 37 queries to tunnel.example.invalid",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-117",
+   "family": "encoded_powershell",
+   "label": "malicious",
+   "abuse_score": 70,
+   "expected_technique": "T1059.001",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-117",
+    "timestamp": "2026-02-09T08:15:00Z",
+    "source_ip": "203.0.113.18",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-2",
+    "event_type": "PROCESS_CREATE",
+    "raw_message": "powershell -EncodedCommand marker SOC-LAB-SIMULATION",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-263",
+   "family": "dns_cdn",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1071.004",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-263",
+    "timestamp": "2026-03-08T17:15:00Z",
+    "source_ip": "192.0.2.17",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-1",
+    "event_type": "DNS_QUERY",
+    "raw_message": "CDN DNS queries, low entropy, 12 queries",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-215",
+   "family": "software_update",
+   "label": "benign",
+   "abuse_score": 0,
+   "expected_technique": "T1071.001",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-215",
+    "timestamp": "2026-03-05T14:15:00Z",
+    "source_ip": "192.0.2.14",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-4",
+    "event_type": "NETWORK_BEACON",
+    "raw_message": "Signed updater periodic check, vendor domain, user lab-user-4",
+    "failed_attempts": 0
+   }
+  },
+  {
+   "id": "BIG-205",
+   "family": "password_typo",
+   "label": "benign",
+   "abuse_score": 5,
+   "expected_technique": "T1110",
+   "note": "synthetic benign twin",
+   "log": {
+    "event_id": "BIG-205",
+    "timestamp": "2026-03-10T19:15:00Z",
+    "source_ip": "192.0.2.19",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "SSH_AUTH_FAILURE",
+    "raw_message": "Failed password for lab-user-3 (2 attempts, then success, known device)",
+    "failed_attempts": 2
+   }
+  },
+  {
+   "id": "BIG-148",
+   "family": "privilege_escalation",
+   "label": "malicious",
+   "abuse_score": 90,
+   "expected_technique": "T1068",
+   "note": "synthetic",
+   "log": {
+    "event_id": "BIG-148",
+    "timestamp": "2026-02-04T03:15:00Z",
+    "source_ip": "203.0.113.13",
+    "destination_host": "demo-host-01",
+    "user": "lab-user-3",
+    "event_type": "PRIV_CHANGE",
+    "raw_message": "User lab-user-3 added to Domain Admins outside change window",
+    "failed_attempts": 0
+   }
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI SOC Triage — Recruiter Tour</title>
+<style>body{margin:0;font-family:system-ui;background:#07111f;color:#e8f2ff}main{max-width:980px;margin:auto;padding:32px 20px}
+h1{font-size:42px;margin:0 0 8px}.sub{color:#9fc3e8;font-size:19px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:24px 0}
+.card{background:#0d1d33;border:1px solid #1e3a5f;border-radius:16px;padding:20px;cursor:pointer;transition:.2s}
+.card:hover{transform:translateY(-3px);border-color:#2dd4bf}.card h3{margin:0 0 8px;color:#2dd4bf}
+#detail{background:#0a1830;border:1px solid #2dd4bf;border-radius:16px;padding:22px;line-height:1.65;min-height:120px}
+a{color:#fbbf24}.num{font-size:34px;font-weight:800;color:#fbbf24}button{background:#2dd4bf;border:0;padding:10px 16px;border-radius:10px;font-weight:700;cursor:pointer}
+</style></head><body><main>
+<h1>Alert fatigue is the enemy.</h1>
+<p class="sub">Hundreds of alerts a shift, most of them noise, one real intrusion hiding between them.
+This platform detects, triages, explains, and contains — with a human approving every containment.</p>
+<p><a href="https://ai-soc-triage-agent.vercel.app">▶ Live demo (no signup)</a> · <a href="https://3d-cyber-radar.vercel.app">3D Cyber Radar</a></p>
+<div class="grid" id="cards"></div><div id="detail">Click a card.</div>
+<script>
+const D=[
+["330 labeled cases","10 attack families + 10 benign twins, per-family precision/recall gated in CI. Synthetic RFC5737 data — measures logic, not production."],
+["1,861 real KEV vulns","Real CISA Known Exploited Vulnerabilities catalog (2026.12.18) analyzed live: 366 ransomware-known. See lab/real-run-evidence.json."],
+["3 deep investigations","Entra impossible travel + password spray, full-header phishing (SPF/DKIM/DMARC), DNS tunneling/C2 — each with KQL, Sigma, false positives, verdict."],
+["Human approval + audit","Containment requires a named human, HMAC-signed hash-chained ledger, documented rollback. Automation proposes; humans dispose."],
+["Honest lab","Full Wazuh stack documented with exact run-on-your-PC steps; sandbox limits stated plainly instead of fake screenshots."],
+["Detection pack","Sigma/YARA export, MITRE heat map, attack+benign twins per rule, CI fails on regression."]];
+const c=document.getElementById('cards'),d=document.getElementById('detail');
+D.forEach(([t,b])=>{const e=document.createElement('div');e.className='card';e.innerHTML=`<h3>${t}</h3><p>${b.slice(0,80)}…</p>`;e.onclick=()=>d.innerHTML=`<h3>${t}</h3><p>${b}</p>`;c.appendChild(e)});
+</script></main></body></html>

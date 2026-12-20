@@ -1,0 +1,65 @@
+{
+ "run": "real local telemetry + real public CISA KEV feed, own machine only, harmless marker, .invalid DNS",
+ "events": [
+  {
+   "ts": "2026-12-20T11:24:51Z",
+   "kind": "encoded_command_process",
+   "detail": {
+    "cmdline_pattern": "python3 -c exec(base64.b64decode(...))",
+    "stdout": "SOC-LAB-SIMULATION",
+    "returncode": 0,
+    "sha256_of_payload": "daa7d483a0b360ca7462af7ebe5793cfa6255f67e2d339799af95ae548c85718"
+   }
+  },
+  {
+   "ts": "2026-12-20T11:24:51Z",
+   "kind": "localhost_port_scan",
+   "detail": {
+    "target": "127.0.0.1 (own machine only)",
+    "ports_probed": 8,
+    "open": [
+     1514
+    ]
+   }
+  },
+  {
+   "ts": "2026-12-20T11:24:51Z",
+   "kind": "process_snapshot",
+   "detail": {
+    "running_processes": 10
+   }
+  },
+  {
+   "ts": "2026-12-20T11:24:52Z",
+   "kind": "cisa_kev_real_feed",
+   "detail": {
+    "catalog_version": "2026.12.18",
+    "date_released": "2026-12-18T19:46:51.5617Z",
+    "total_vulns": 1861,
+    "ransomware_known": 366,
+    "top_vendors": [
+     [
+      "Microsoft",
+      396
+     ],
+     [
+      "Cisco",
+      106
+     ],
+     [
+      "Apple",
+      98
+     ],
+     [
+      "Adobe",
+      84
+     ],
+     [
+      "Google",
+      78
+     ]
+    ]
+   }
+  }
+ ]
+}

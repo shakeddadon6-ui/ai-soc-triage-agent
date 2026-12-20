@@ -12,6 +12,13 @@ def parse_uploaded_file(uploaded_file) -> list[RawSecurityLog]:
         raw_items = json.loads(uploaded_file.getvalue().decode("utf-8"))
         if isinstance(raw_items, dict):
             raw_items = [raw_items]
+        if not isinstance(raw_items, list) or not all(
+            isinstance(item, dict) for item in raw_items
+        ):
+            raise ValueError(
+                "JSON logs must be an object or a list of objects "
+                "(one object per log event)."
+            )
     elif filename.endswith(".csv"):
         df = pd.read_csv(uploaded_file).fillna("")
         raw_items = df.to_dict(orient="records")

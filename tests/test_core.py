@@ -200,6 +200,11 @@ class LogParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_uploaded_file(FakeUpload("logs.txt", b"hello"))
 
+    def test_malformed_json_shapes_rejected_cleanly(self):
+        for payload in (b"[1, 2, 3]", b'"hello"', b"42", b"null"):
+            with self.assertRaises(ValueError):
+                parse_uploaded_file(FakeUpload("logs.json", payload))
+
 
 class ReportGeneratorTests(unittest.TestCase):
     def _row(self):

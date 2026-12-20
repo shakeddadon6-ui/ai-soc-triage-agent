@@ -47,6 +47,16 @@
   .summary { background:rgba(56,189,248,.1); border-left:3px solid #38bdf8; padding:12px 14px; border-radius:6px; }
   .action { background:rgba(16,185,129,.1); border-left:3px solid #34d399; padding:12px 14px; border-radius:6px; }
   .blocklist { font-family:Consolas,monospace; font-size:13px; color:#ff9db0; white-space:pre-wrap; }
+  .heatmap { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; }
+  .heat-col { min-width:118px; flex:1; }
+  .heat-head { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px; color:#cbd5e1; }
+  .heat-cell { border-radius:8px; padding:8px; margin-bottom:6px; color:#fff; font-size:12px; line-height:1.45; }
+  .heat-empty { border:1px dashed rgba(148,163,184,.35); border-radius:8px; padding:8px; font-size:11px; color:#64748b; }
+  .purple-step { border-left:3px solid #34d399; background:rgba(16,185,129,.08); border-radius:6px; padding:10px 12px; margin:8px 0; line-height:1.5; }
+  .purple-step.miss { border-left-color:#ff3b5c; background:rgba(255,59,92,.08); }
+  .purple-step span { color:#94a3b8; font-size:13px; }
+  .purple-head { margin:10px 0; color:#e2e8f0; }
+  .export-row { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
   footer { color:#64748b; font-size:13px; line-height:1.6; }
   footer a { color:#38bdf8; }
 </style>
@@ -101,6 +111,10 @@
       <div>
         <p id="dSource"></p><p id="dScore"></p><p id="dTarget"></p>
         <button class="secondary" onclick="downloadReport()">📥 Incident report (.md)</button>
+        <div class="export-row">
+          <button class="secondary" onclick="downloadSigma()">🧬 Sigma rule (.yml)</button>
+          <button class="secondary" onclick="downloadYara()">🧬 YARA rule (.yar)</button>
+        </div>
       </div>
     </div>
   </div>
@@ -108,6 +122,27 @@
   <div class="panel">
     <h2>🧱 SOAR firewall blocklist (simulated, in-memory only)</h2>
     <div class="blocklist" id="blocklist">—</div>
+  </div>
+
+
+  <div class="panel">
+    <h2>🗺️ MITRE ATT&amp;CK coverage heatmap</h2>
+    <p id="heatmapMeta" style="color:#94a3b8;font-size:13px;margin-bottom:12px">Run the demo to populate.</p>
+    <div class="heatmap" id="heatmap"></div>
+  </div>
+
+  <div class="panel">
+    <h2>🟪 Purple-team simulator — scripted attack vs. triage</h2>
+    <p style="color:#94a3b8;font-size:13px;line-height:1.55;margin-bottom:12px">
+      Pick a synthetic kill-chain; every step is fed through the same demo
+      triage above and scored detected / missed. Nothing is executed and no
+      network is touched — the known gap in the DNS scenario is deliberate.</p>
+    <div class="controls" style="margin:0 0 6px">
+      <button class="secondary" onclick="runPurple('ransomware')">▶ Credential stuffing → ransomware</button>
+      <button class="secondary" onclick="runPurple('dns')">▶ Recon → DNS tunneling</button>
+      <button class="secondary" onclick="runPurple('privileged')">▶ Privileged account abuse</button>
+    </div>
+    <div id="purpleOut"></div>
   </div>
 
   <footer>
@@ -143,6 +178,10 @@ function triage(log, correlation) {
     r = {severity:"Critical",verdict:"True Positive",tactic:"Execution",tech:"T1059.001",techName:"PowerShell",confidence:92,
       summary:"Encoded, hidden PowerShell execution is a classic loader pattern; treat the host as potentially compromised.",
       action:"Isolate the host, capture the decoded command line, and hunt for persistence and C2 beacons."};
+  } else if (text.includes("ransom") || text.includes("shadow copy") || text.includes("encrypt")) {
+    r = {severity:"Critical",verdict:"True Positive",tactic:"Impact",tech:"T1486",techName:"Data Encrypted for Impact",confidence:90,
+      summary:"Encryption / shadow-copy deletion indicators match ransomware staging.",
+      action:"Isolate the host immediately, preserve evidence, and start the ransomware playbook."};
   } else if (text.includes("dns") && (text.includes("tunnel") || text.includes("txt"))) {
     r = {severity:"High",verdict:"True Positive",tactic:"Command and Control",tech:"T1071.004",techName:"DNS",confidence:84,
       summary:"High-volume TXT queries to one rare domain are consistent with DNS tunneling or exfiltration.",
@@ -214,6 +253,7 @@ function runDemo() {
     .map(r=>r.source_ip+" | "+r.timestamp+" | "+r.event_id+" ("+r.tech+")"))];
   document.getElementById("blocklist").textContent =
     blocked.length ? blocked.join("\n") : "No IPs auto-blocked.";
+  renderHeatmap();
   selectRow(0);
 }
 
@@ -248,6 +288,159 @@ function downloadReport() {
   a.download = "demo_incident_report_"+r.event_id+".md";
   a.click();
   URL.revokeObjectURL(a.href);
+}
+
+
+// ---- MITRE ATT&CK heatmap (mirrors src/mitre_heatmap.py) ----
+const TACTICS = ["Reconnaissance","Resource Development","Initial Access","Execution",
+  "Persistence","Privilege Escalation","Defense Evasion","Credential Access","Discovery",
+  "Lateral Movement","Collection","Command and Control","Exfiltration","Impact"];
+const SEV_COLOR = {Critical:"rgba(255,59,92,.85)",High:"rgba(249,115,22,.8)",
+  Medium:"rgba(245,158,11,.75)",Low:"rgba(16,185,129,.65)"};
+
+function renderHeatmap() {
+  const cells = {};
+  let maxCount = 0;
+  for (const r of results) {
+    const key = r.tactic + "|" + r.tech;
+    if (!cells[key]) cells[key] = {tactic:r.tactic, tech:r.tech, name:r.techName,
+      count:0, severity:r.severity};
+    const cell = cells[key];
+    cell.count += 1;
+    if (SEV.indexOf(r.severity) > SEV.indexOf(cell.severity)) cell.severity = r.severity;
+    maxCount = Math.max(maxCount, cell.count);
+  }
+  const covered = new Set(Object.values(cells).map(c => c.tactic)).size;
+  document.getElementById("heatmapMeta").textContent =
+    results.length + " alerts · " + covered + "/" + TACTICS.length +
+    " tactics covered · " + Object.keys(cells).length + " techniques";
+  document.getElementById("heatmap").innerHTML = TACTICS.map(tactic => {
+    const mine = Object.values(cells).filter(c => c.tactic === tactic)
+      .sort((a,b) => a.tech.localeCompare(b.tech));
+    const body = mine.length ? mine.map(c => {
+      const alpha = (0.35 + 0.65 * (maxCount ? c.count / maxCount : 0)).toFixed(2);
+      return '<div class="heat-cell" style="background:' + SEV_COLOR[c.severity] +
+        ";opacity:" + alpha + '"><b>' + esc(c.tech) + "</b><br>" + esc(c.name) +
+        "<br>×" + c.count + " · " + esc(c.severity) + "</div>";
+    }).join("") : '<div class="heat-empty">no alerts</div>';
+    return '<div class="heat-col"><div class="heat-head">' + esc(tactic) +
+      "</div>" + body + "</div>";
+  }).join("");
+}
+
+// ---- Sigma / YARA export (mirrors src/detection_export.py) ----
+const INDICATORS = ["powershell","-enc","-nop","hidden","vssadmin","shadow copy",
+  "failed password","txt-record","dns tunnel","recon sweep","privileged","vault read"];
+function indicatorsOf(r) {
+  const text = (r.event_type + " " + r.raw_message).toLowerCase();
+  return INDICATORS.filter(t => text.includes(t));
+}
+function yamlStr(s) { return JSON.stringify(String(s)); }
+function sigmaRule(r) {
+  const level = r.verdict === "False Positive" ? "informational" : r.severity.toLowerCase();
+  const kw = indicatorsOf(r);
+  let out = "title: " + yamlStr("SOC triage: " + r.techName + " (" + r.tech + ") on " + r.destination_host) + "\n" +
+    "status: test\n" +
+    "description: " + yamlStr(r.summary) + "\n" +
+    "references:\n    - https://attack.mitre.org/techniques/" + r.tech.replace(".", "/") + "/\n" +
+    "author: AI SOC Triage Agent (generated from triaged alert, review before use)\n" +
+    "logsource:\n    product: generic\n    category: application\n" +
+    "detection:\n    selection:\n" +
+    "        EventType: " + yamlStr(r.event_type) + "\n" +
+    "        SourceIp: " + yamlStr(r.source_ip) + "\n" +
+    "        DestinationHost: " + yamlStr(r.destination_host) + "\n" +
+    "        User: " + yamlStr(r.user) + "\n";
+  if (kw.length) {
+    out += "    keywords:\n" + kw.map(k => "        - " + yamlStr(k)).join("\n") +
+      "\n    condition: selection and keywords\n";
+  } else {
+    out += "    condition: selection\n";
+  }
+  out += "falsepositives:\n    - Legitimate administration or authorized testing\n" +
+    "level: " + level + "\ntags:\n    - attack." +
+    r.tactic.toLowerCase().replace(/[^a-z0-9]+/g, "_") +
+    "\n    - attack." + r.tech.toLowerCase() + "\n";
+  return out;
+}
+function yaraEscape(s) {
+  return String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"')
+    .replace(/[^\x20-\x7e]/g, c => "\\x" + c.charCodeAt(0).toString(16).padStart(2, "0"));
+}
+function yaraRule(r) {
+  const name = ("SOC_" + r.tech.replace(".", "_") + "_" + r.event_id)
+    .replace(/[^A-Za-z0-9_]/g, "_");
+  const strings = indicatorsOf(r);
+  if (!strings.length) strings.push(r.event_type);
+  let out = "rule " + name + "\n{\n    meta:\n" +
+    '        mitre_technique = "' + r.tech + '"\n' +
+    '        mitre_tactic = "' + yaraEscape(r.tactic) + '"\n' +
+    '        severity = "' + r.severity + '"\n' +
+    '        verdict = "' + r.verdict + '"\n' +
+    '        author = "AI SOC Triage Agent (generated, review before use)"\n' +
+    "    strings:\n" +
+    strings.map((s, i) => '        $s' + i + ' = "' + yaraEscape(s) + '" ascii wide nocase').join("\n") +
+    "\n    condition:\n        " + (strings.length >= 2 ? "2 of them" : "$s0") + "\n}\n";
+  return out;
+}
+function downloadText(filename, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type: type || "text/plain"}));
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function downloadSigma() {
+  if (selected) downloadText(selected.event_id.toLowerCase() + ".sigma.yml", sigmaRule(selected));
+}
+function downloadYara() {
+  if (selected) downloadText(selected.event_id.toLowerCase() + ".yar", yaraRule(selected));
+}
+
+// ---- Purple-team simulator (mirrors src/purple_team.py) ----
+const PURPLE = {
+  ransomware: {name:"Credential stuffing → ransomware staging", steps:[
+    {name:"SSH brute force from known-bad source", log:{event_id:"PT-A1",timestamp:"2026-01-06T01:12:00Z",source_ip:"203.0.113.77",destination_host:"demo-web-01",user:"root",event_type:"SSH_AUTH_FAILURE",raw_message:"Failed password for root (58 attempts in 2 minutes)",failed_attempts:58,abuse:97,country:"DE"}},
+    {name:"Encoded hidden PowerShell loader", log:{event_id:"PT-A2",timestamp:"2026-01-06T01:19:00Z",source_ip:"10.10.15.22",destination_host:"demo-web-01",user:"svc_backup",event_type:"PROCESS_CREATION",raw_message:"powershell.exe -NoP -W Hidden -Enc <redacted>",failed_attempts:0,abuse:0,country:"INTERNAL"}},
+    {name:"Shadow-copy deletion (ransomware staging)", log:{event_id:"PT-A3",timestamp:"2026-01-06T01:26:00Z",source_ip:"10.10.15.22",destination_host:"demo-web-01",user:"svc_backup",event_type:"PROCESS_CREATION",raw_message:"vssadmin delete shadow copy storage; ransom note staged",failed_attempts:0,abuse:0,country:"INTERNAL"}}
+  ]},
+  dns: {name:"Recon → DNS tunneling exfiltration", steps:[
+    {name:"Perimeter port sweep", log:{event_id:"PT-B1",timestamp:"2026-01-06T09:02:00Z",source_ip:"192.0.2.88",destination_host:"demo-edge-01",user:"unknown",event_type:"PORT_SCAN",raw_message:"Sequential connection attempts to 214 ports (recon sweep)",failed_attempts:0,abuse:64,country:"NL"}},
+    {name:"DNS TXT tunneling", log:{event_id:"PT-B2",timestamp:"2026-01-06T09:41:00Z",source_ip:"10.10.20.7",destination_host:"demo-ws-114",user:"carol.demo",event_type:"DNS_TUNNELING_SUSPECT",raw_message:"1,842 TXT-record queries to a single rare domain in 10 minutes",failed_attempts:0,abuse:0,country:"INTERNAL"}},
+    {name:"Quiet valid-account VPN login (known gap)", log:{event_id:"PT-B3",timestamp:"2026-01-06T10:05:00Z",source_ip:"198.51.100.23",destination_host:"demo-vpn-gw",user:"carol.demo",event_type:"VPN_AUTH_SUCCESS",raw_message:"Successful VPN login with MFA",failed_attempts:0,abuse:5,country:"IL"}}
+  ]},
+  privileged: {name:"Privileged account abuse", steps:[
+    {name:"Repeated vault authentication failures", log:{event_id:"PT-C1",timestamp:"2026-01-06T13:10:00Z",source_ip:"192.0.2.201",destination_host:"demo-vault-01",user:"dave.demo",event_type:"VAULT_AUTH_FAILURE",raw_message:"Authentication failure repeated 14 times",failed_attempts:14,abuse:55,country:"RU"}},
+    {name:"Privileged vault read outside normal pattern", log:{event_id:"PT-C2",timestamp:"2026-01-06T13:37:00Z",source_ip:"192.0.2.201",destination_host:"demo-vault-01",user:"dave.demo",event_type:"PRIVILEGED_ACCESS",raw_message:"Privileged vault read of 38 secrets outside the normal access pattern",failed_attempts:0,abuse:41,country:"RU"}}
+  ]}
+};
+
+function runPurple(id) {
+  const scenario = PURPLE[id];
+  if (!scenario) return;
+  const seen = {};
+  let detected = 0;
+  const rows = scenario.steps.map(step => {
+    const prior = seen[step.log.source_ip] || 0;
+    seen[step.log.source_ip] = prior + 1;
+    const corr = prior
+      ? "REPEAT SOURCE IP: " + step.log.source_ip + " appeared in " + prior + " prior alert(s)."
+      : "No correlated prior activity found for this IP or user.";
+    const r = triage(step.log, corr);
+    const hit = r.verdict !== "False Positive";
+    if (hit) detected += 1;
+    return '<div class="purple-step ' + (hit ? "hit" : "miss") + '">' +
+      "<b>" + (hit ? "✓ DETECTED" : "✗ MISSED") + "</b> · " + esc(step.name) +
+      "<br><span>" + esc(r.tech) + " " + esc(r.techName) + " (" + esc(r.tactic) +
+      ") · " + esc(r.verdict) + " · " + esc(r.severity) + " · " + r.confidence +
+      "% confidence</span></div>";
+  }).join("");
+  const pct = Math.round(100 * detected / scenario.steps.length);
+  document.getElementById("purpleOut").innerHTML =
+    '<p class="purple-head"><b>' + esc(scenario.name) + "</b> — detection coverage " +
+    detected + "/" + scenario.steps.length + " (" + pct + "%)" +
+    (detected < scenario.steps.length
+      ? " · gaps are shown honestly, not hidden" : " · full chain detected") +
+    "</p>" + rows;
 }
 
 runDemo();

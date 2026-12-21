@@ -9,7 +9,11 @@ def generate_incident_markdown(row: pd.Series, blocklist_path: Path) -> str:
 
     is_blocked_in_fw = False
     if blocklist_path.exists():
-        is_blocked_in_fw = source_ip in blocklist_path.read_text(encoding="utf-8")
+        prefix = f"{source_ip} |"
+        is_blocked_in_fw = any(
+            line.startswith(prefix)
+            for line in blocklist_path.read_text(encoding="utf-8").splitlines()
+        )
 
     fw_enforcement = (
         f"ACTIVE BLOCK (`{source_ip}` enforced in `{blocklist_path.name}`)"

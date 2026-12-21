@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 from pathlib import Path
 from src.models import RawSecurityLog, ThreatIntelReport
@@ -10,7 +11,7 @@ def get_correlation_context(log: RawSecurityLog, intel: ThreatIntelReport) -> st
         return "No prior historical events in database."
 
     findings = []
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.row_factory = sqlite3.Row
 
         # 1. Check prior activity from the same Source IP

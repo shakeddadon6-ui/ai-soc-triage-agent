@@ -1,3 +1,4 @@
+from contextlib import closing
 import sqlite3
 from pathlib import Path
 from src.models import RawSecurityLog, ThreatIntelReport, TriageResult
@@ -5,7 +6,7 @@ from src.models import RawSecurityLog, ThreatIntelReport, TriageResult
 DB_PATH = Path("soc_alerts.db")
 
 def init_db():
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS analyzed_alerts (
                 event_id TEXT PRIMARY KEY,
@@ -29,14 +30,14 @@ def init_db():
         """)
 
 def is_event_processed(event_id: str) -> bool:
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         row = conn.execute(
             "SELECT 1 FROM analyzed_alerts WHERE event_id = ?", (event_id,)
         ).fetchone()
         return row is not None
 
 def save_alert(log: RawSecurityLog, intel: ThreatIntelReport, result: TriageResult):
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.execute("""
             INSERT OR REPLACE INTO analyzed_alerts VALUES (
                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Open'
@@ -50,7 +51,7 @@ def save_alert(log: RawSecurityLog, intel: ThreatIntelReport, result: TriageResu
         ))
 
 def update_alert_status(event_id: str, new_status: str):
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn, conn:
         conn.execute(
             "UPDATE analyzed_alerts SET status = ? WHERE event_id = ?",
             (new_status, event_id)

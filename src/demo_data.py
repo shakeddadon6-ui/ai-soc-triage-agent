@@ -8,6 +8,7 @@ likewise fictional and served from memory: demo mode makes no network calls
 and needs no API keys.
 """
 
+from src.ip_utils import is_internal_ip, parse_ip
 from src.models import RawSecurityLog, ThreatIntelReport
 
 DEMO_LOGS: list[dict] = [
@@ -130,7 +131,15 @@ def get_demo_logs() -> list[RawSecurityLog]:
 
 def get_demo_intel(ip_address: str) -> ThreatIntelReport:
     """Offline, fictional threat intel for demo mode (no network, no keys)."""
-    if ip_address.startswith(("10.", "192.168.", "172.16.")):
+    if parse_ip(ip_address) is None:
+        return ThreatIntelReport(
+            ip_address=ip_address,
+            abuse_confidence_score=0,
+            country_code="INVALID",
+            isp="Invalid IP Address (synthetic)",
+            total_reports=0,
+        )
+    if is_internal_ip(ip_address):
         return ThreatIntelReport(
             ip_address=ip_address,
             abuse_confidence_score=0,

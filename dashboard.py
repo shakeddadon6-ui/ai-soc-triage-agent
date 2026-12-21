@@ -1,8 +1,9 @@
+from contextlib import closing
 import sqlite3
 from pathlib import Path
 import pandas as pd
 import streamlit as st
-from main import BLOCKLIST_PATH, enforce_soar_block, process_logs, run_pipeline
+from main import BLOCKLIST_PATH, manual_containment, process_logs, run_pipeline
 from src.database import DB_PATH, init_db, update_alert_status
 from src.log_parser import parse_uploaded_file
 from src.report_generator import generate_incident_markdown
@@ -61,13 +62,13 @@ with st.sidebar:
         st.rerun()
 
     if st.button("🗑️ Reset Database & Blocklist"):
-        with sqlite3.connect(DB_PATH) as conn:
+        with closing(sqlite3.connect(DB_PATH)) as conn, conn:
             conn.execute("DELETE FROM analyzed_alerts")
         if BLOCKLIST_PATH.exists():
             BLOCKLIST_PATH.unlink()
         st.rerun()
 
-with sqlite3.connect(DB_PATH) as conn:
+with closing(sqlite3.connect(DB_PATH)) as conn, conn:
     df = pd.read_sql_query("SELECT * FROM analyzed_alerts ORDER BY timestamp DESC", conn)
 
 if df.empty:
@@ -120,9 +121,13 @@ with right:
     st.markdown(f"**Current Status:** `{row['status']}`")
 
     if st.button("🚫 Block IP & Isolate Host (SOAR)", type="primary"):
-        enforce_soar_block(row["source_ip"], f"{selected_id} (Manual Analyst Block)", simulate=DEMO)
-        update_alert_status(selected_id, "Contained - IP Blocked")
-        st.rerun()
+        contained, status = manual_containment(
+            selected_id, row["source_ip"], simulate=DEMO
+        )
+        if contained:
+            st.rerun()
+        else:
+            st.warning(status)
 
     if st.button("✅ Mark as False Positive / Closed"):
         update_alert_status(selected_id, "Closed - Benign")

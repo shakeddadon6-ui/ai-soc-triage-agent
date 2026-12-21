@@ -4,10 +4,34 @@ import re
 import socket
 import subprocess
 from datetime import datetime, timezone
+from src.ip_utils import parse_ip
 from src.models import RawSecurityLog
 
 
-IP_REGEX = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
+IP_REGEX = re.compile(r"(?<![\d.A-Za-z])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
+MAX_EVENTS_LIMIT = 500
+
+
+def _validate_max_events(max_events: int) -> int:
+    if isinstance(max_events, bool) or not isinstance(max_events, int):
+        raise ValueError("max_events must be an integer")
+    if max_events < 1 or max_events > MAX_EVENTS_LIMIT:
+        raise ValueError(f"max_events must be between 1 and {MAX_EVENTS_LIMIT}")
+    return max_events
+
+
+def extract_source_ip(message: str) -> str:
+    """Return the first valid IPv4 address in message, else '127.0.0.1'.
+
+    Rejects invalid octets (e.g. 999.999.999.999), version-like tokens
+    (e.g. v1.2.3.4, 10.0.19045.4123), and avoids slicing substrings from
+    longer dotted sequences (e.g. 1.2.3.4.5).
+    """
+    for match in IP_REGEX.finditer(message or ""):
+        candidate = match.group(0)
+        if parse_ip(candidate) is not None:
+            return candidate
+    return "127.0.0.1"
 
 
 def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
@@ -16,12 +40,13 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
     into RawSecurityLog objects for AI SOC triage.
     Tries the Security log first (requires Admin); falls back to System/Application logs.
     """
+    count = _validate_max_events(max_events)
     ps_script = f"""
     $events = @()
     try {{
-        $events = Get-WinEvent -LogName Security -MaxEvents {max_events} -ErrorAction Stop
+        $events = Get-WinEvent -LogName Security -MaxEvents {count} -ErrorAction Stop
     }} catch {{
-        $events = Get-WinEvent -FilterHashtable @{{LogName='System','Application'; Level=1,2,3}} -MaxEvents {max_events} -ErrorAction SilentlyContinue
+        $events = Get-WinEvent -FilterHashtable @{{LogName='System','Application'; Level=1,2,3}} -MaxEvents {count} -ErrorAction SilentlyContinue
     }}
     $events | ForEach-Object {{
         [PSCustomObject]@{{
@@ -58,8 +83,7 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
 
     for item in parsed:
         msg = (item.get("Message") or "No message details")[:500]
-        ip_match = IP_REGEX.search(msg)
-        source_ip = ip_match.group(0) if ip_match else "127.0.0.1"
+        source_ip = extract_source_ip(msg)
 
         event_code = item.get("Id", 0)
         record_id = item.get("RecordId", int(datetime.now(timezone.utc).timestamp()))

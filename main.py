@@ -1,4 +1,3 @@
-import ipaddress
 import json
 import os
 import sys
@@ -7,6 +6,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from dotenv import load_dotenv
 from src.models import RawSecurityLog
+from src.ip_utils import (
+    is_blockable_ip,
+    is_documentation_ip,
+    is_non_public_ip,
+    parse_ip,
+)
 from src.threat_intel import check_ip_reputation
 from src.correlation_engine import get_correlation_context
 from src.demo_data import get_demo_intel
@@ -20,50 +25,35 @@ BLOCKLIST_PATH = Path("firewall_blocklist.txt")
 
 
 def is_private_address(ip_str: str) -> bool:
-    try:
-        return ipaddress.ip_address(ip_str).is_private
-    except ValueError:
-        return True
-
-
-_DOC_NETS = [
-    ipaddress.ip_network(n)
-    for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24")
-]
+    """True for invalid or non-public IPv4/IPv6 addresses (fail-closed)."""
+    return is_non_public_ip(ip_str)
 
 
 def _is_documentation_ip(ip_address: str) -> bool:
-    try:
-        ip_obj = ipaddress.ip_address(ip_address)
-    except ValueError:
-        return False
-    return any(ip_obj in net for net in _DOC_NETS)
+    return is_documentation_ip(ip_address)
 
 
-def enforce_soar_block(ip_address: str, reason: str, simulate: bool = False) -> None:
-    """Append to the local SOAR blocklist. Private/loopback is never blocked.
+def enforce_soar_block(ip_address: str, reason: str, simulate: bool = False) -> bool:
+    """Append to the local SOAR blocklist. Private/loopback/invalid IPs are never blocked.
 
     RFC 5737 documentation addresses (the synthetic demo IPs) count as
     private to ipaddress, so in demo mode they are written as clearly
     marked simulated entries instead of being silently skipped.
+
+    Returns True when a block entry was added or already exists for the IP,
+    and False when the block was skipped.
     """
-    try:
-        ip_obj = ipaddress.ip_address(ip_address)
-    except ValueError:
-        return
-    if ip_address in ("0.0.0.0", "127.0.0.1") or ip_obj.is_loopback:
-        return
-    if any(ip_obj in net for net in _DOC_NETS):
-        if not simulate:
-            return
+    if not is_blockable_ip(ip_address, allow_documentation=simulate):
+        return False
+    if is_documentation_ip(ip_address):
         reason = f"DEMO-SIMULATED {reason}"
-    elif ip_obj.is_private:
-        return
     existing = BLOCKLIST_PATH.read_text(encoding="utf-8") if BLOCKLIST_PATH.exists() else ""
-    if ip_address not in existing:
+    prefix = f"{ip_address} |"
+    if not any(line.startswith(prefix) for line in existing.splitlines()):
         ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         with BLOCKLIST_PATH.open("a", encoding="utf-8") as f:
             f.write(f"{ip_address} | {ts} | {reason}\n")
+    return True
 
 
 def remove_soar_block(ip_address: str) -> None:
@@ -91,12 +81,19 @@ def approval_gate_enabled() -> bool:
     return os.environ.get("SOC_REQUIRE_APPROVAL", "").strip() == "1"
 
 
-def gated_containment(ip_address: str, reason: str, event_id: str, simulate: bool) -> str:
+def gated_containment(
+    ip_address: str,
+    reason: str,
+    event_id: str,
+    simulate: bool,
+    interactive: bool = True,
+) -> str:
     """Route a block through the approval gate. Returns the alert status.
 
     Interactive terminal: the operator types their name to approve
-    (empty input denies). Non-interactive: the request stays pending in
-    the ledger for an approver and nothing is executed.
+    (empty input denies). Non-interactive (including dashboard calls):
+    the request stays pending in the ledger for an approver and nothing
+    is executed.
     """
     from src.approval_gate import ApprovalGate, AuditLedger, MissingAuditKeyError
 
@@ -115,7 +112,7 @@ def gated_containment(ip_address: str, reason: str, event_id: str, simulate: boo
         "block_ip", ip_address, reason, event_id=event_id
     )
     print(f"    [SOAR-GATE] Containment requested ({req.action_id}): block {ip_address}")
-    if sys.stdin.isatty():
+    if interactive and sys.stdin.isatty():
         approver = input(
             "    [SOAR-GATE] Type your name to approve this block, "
             "or press Enter to deny: "
@@ -130,6 +127,39 @@ def gated_containment(ip_address: str, reason: str, event_id: str, simulate: boo
         return "Containment Denied (Human)"
     print("    [SOAR-GATE] Non-interactive: left pending human approval.")
     return "Pending Human Approval (SOAR Gate)"
+
+
+def manual_containment(
+    event_id: str, ip_address: str, simulate: bool = False
+) -> tuple[bool, str]:
+    """Handle a manual analyst block request (e.g. from the dashboard).
+
+    Respects SOC_REQUIRE_APPROVAL exactly like the CLI path (always
+    non-interactive so a UI never hangs on stdin), refuses unblockable
+    IPs, and returns ``(contained, status_message)``. Alert status is
+    only set to ``"Contained - IP Blocked"`` when a block was actually
+    applied or already existed in the blocklist.
+    """
+    if parse_ip(ip_address) is None:
+        return False, "Not Blocked (invalid IP address)"
+    if is_documentation_ip(ip_address) and not simulate:
+        return False, "Not Blocked (RFC 5737 documentation IP outside demo mode)"
+    if not is_blockable_ip(ip_address, allow_documentation=simulate):
+        return False, "Not Blocked (private/internal/non-public IP)"
+
+    reason = f"{event_id} (Manual Analyst Block)"
+    if approval_gate_enabled():
+        status = gated_containment(
+            ip_address, reason, event_id, simulate=simulate, interactive=False
+        )
+        update_alert_status(event_id, status)
+        return False, status
+
+    if enforce_soar_block(ip_address, reason, simulate=simulate):
+        status = "Contained - IP Blocked"
+        update_alert_status(event_id, status)
+        return True, status
+    return False, "Not Blocked (skipped by SOAR policy)"
 
 
 def process_logs(logs: list[RawSecurityLog], demo: bool | None = None) -> int:
@@ -170,9 +200,9 @@ def process_logs(logs: list[RawSecurityLog], demo: bool | None = None) -> int:
                 )
                 update_alert_status(log.event_id, status)
             else:
-                enforce_soar_block(log.source_ip, reason, simulate=demo)
-                update_alert_status(log.event_id, "Auto-Blocked (SOAR Policy)")
-                print(f"    [SOAR] Auto-blocked {log.source_ip} -> firewall_blocklist.txt")
+                if enforce_soar_block(log.source_ip, reason, simulate=demo):
+                    update_alert_status(log.event_id, "Auto-Blocked (SOAR Policy)")
+                    print(f"    [SOAR] Auto-blocked {log.source_ip} -> firewall_blocklist.txt")
 
         print(f"    Verdict: {result.verdict} | Severity: {result.severity} | Confidence: {result.confidence_score}%")
         print(f"    MITRE ATT&CK: {result.mitre_technique_id} - {result.mitre_technique_name} ({result.mitre_tactic})\n")

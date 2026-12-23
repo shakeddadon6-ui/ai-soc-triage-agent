@@ -69,9 +69,6 @@
   tbody tr.empty-row { opacity:1; transform:none; cursor:default; }
   tbody tr.empty-row td { color:#94a3b8; font-family:inherit; text-align:center; padding:18px 8px; }
   footer { color:#64748b; font-size:13px; line-height:1.6; }
-  /* Mobile: no horizontal cut-off — alerts become stacked cards with
-     labelled fields and the MITRE heatmap wraps into a grid instead of
-     scrolling sideways off-screen. */
   @media (max-width:760px){
     body { padding:20px 12px 36px; overflow-x:hidden; }
     header h1 { font-size:24px; }
@@ -168,7 +165,6 @@
     <div class="blocklist" id="blocklist">—</div>
   </div>
 
-
   <div class="panel">
     <h2>🗺️ MITRE ATT&amp;CK coverage heatmap</h2>
     <p id="heatmapMeta" style="color:#94a3b8;font-size:13px;margin-bottom:12px">Run the demo to populate.</p>
@@ -199,7 +195,6 @@
 
 <script>
 "use strict";
-// Fictional dataset mirroring src/demo_data.py (RFC 5737 documentation IPs).
 const LOGS = [
   {event_id:"DEMO-1001",timestamp:"2026-01-05T02:14:09Z",source_ip:"203.0.113.45",destination_host:"demo-web-01",user:"root",event_type:"SSH_AUTH_FAILURE",raw_message:"Failed password for root (47 attempts in 2 minutes)",failed_attempts:47,abuse:98,country:"DE"},
   {event_id:"DEMO-1002",timestamp:"2026-01-05T03:05:41Z",source_ip:"10.10.15.22",destination_host:"demo-win-srv-02",user:"svc_backup",event_type:"PROCESS_CREATION",raw_message:"powershell.exe -NoP -NonI -W Hidden -Enc <redacted>",failed_attempts:0,abuse:0,country:"INTERNAL"},
@@ -213,7 +208,24 @@ const LOGS = [
 const SEV = ["Low","Medium","High","Critical"];
 let results = [], selected = null;
 
-// Mirror of src/demo_triage.py analyze_alert_demo (same rules, same verdicts).
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "className") node.className = v;
+      else if (k === "style") node.style.cssText = v;
+      else node.setAttribute(k, v);
+    }
+  }
+  for (const child of children) {
+    if (child == null) continue;
+    node.appendChild(typeof child === "string" || typeof child === "number"
+      ? document.createTextNode(String(child))
+      : child);
+  }
+  return node;
+}
+
 function triage(log, correlation) {
   const text = (log.event_type + " " + log.raw_message).toLowerCase();
   const score = log.abuse, failed = log.failed_attempts;
@@ -275,13 +287,9 @@ function triage(log, correlation) {
   return Object.assign({}, log, r, {correlation});
 }
 
-function esc(s){ return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-
 let rowTimers = [];
 function runDemo() {
-  // Replay must start from a clean slate: clear any previous purple-team
-  // result and cancel pending row-reveal timers from the previous run.
-  document.getElementById("purpleOut").innerHTML = "";
+  document.getElementById("purpleOut").replaceChildren();
   rowTimers.forEach(clearTimeout); rowTimers = [];
   const seen = {};
   results = LOGS.map(log => {
@@ -296,14 +304,21 @@ function runDemo() {
   document.getElementById("mTP").textContent = results.filter(r=>r.verdict==="True Positive").length;
   document.getElementById("mFP").textContent = results.filter(r=>r.verdict==="False Positive").length;
   document.getElementById("mHigh").textContent = results.filter(r=>r.severity==="High"||r.severity==="Critical").length;
+
   const tbody = document.getElementById("rows");
-  tbody.innerHTML = results.map((r,i) =>
-    '<tr data-i="'+i+'" onclick="selectRow('+i+')"><td data-label="Event">'+esc(r.event_id)+'</td>' +
-    '<td data-label="Severity"><span class="sev sev-'+esc(r.severity)+'">'+esc(r.severity)+'</span></td>' +
-    '<td data-label="Verdict">'+esc(r.verdict)+'</td><td data-label="Source IP">'+esc(r.source_ip)+'</td>' +
-    '<td data-label="Target">'+esc(r.destination_host)+'</td>' +
-    '<td data-label="MITRE">'+esc(r.tech)+' '+esc(r.techName)+'</td>' +
-    '<td data-label="Confidence">'+r.confidence+'%</td></tr>').join("");
+  const trs = results.map((r, i) => {
+    const sevClass = SEV.includes(r.severity) ? r.severity : "Low";
+    return el("tr", {"data-i": String(i)},
+      el("td", {"data-label": "Event"}, r.event_id),
+      el("td", {"data-label": "Severity"}, el("span", {className: "sev sev-" + sevClass}, r.severity)),
+      el("td", {"data-label": "Verdict"}, r.verdict),
+      el("td", {"data-label": "Source IP"}, r.source_ip),
+      el("td", {"data-label": "Target"}, r.destination_host),
+      el("td", {"data-label": "MITRE"}, r.tech + " " + r.techName),
+      el("td", {"data-label": "Confidence"}, r.confidence + "%")
+    );
+  });
+  tbody.replaceChildren(...trs);
   rowTimers = [...tbody.rows].map((row,i)=> setTimeout(()=>row.classList.add("show"), 140*i));
   const blocked = [...new Set(results
     .filter(r=>r.verdict==="True Positive"&&r.severity==="Critical"&&!r.source_ip.startsWith("10."))
@@ -314,23 +329,39 @@ function runDemo() {
   selectRow(0);
 }
 
+document.getElementById("rows").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr[data-i]");
+  if (tr) selectRow(Number(tr.dataset.i));
+});
+
 function selectRow(i) {
   selected = results[i]; if (!selected) return;
   [...document.querySelectorAll("#rows tr")].forEach((tr,j)=>tr.classList.toggle("selected", j===i));
   const r = selected;
-  document.getElementById("dHead").innerHTML =
-    "<b>"+esc(r.event_id)+"</b> · Verdict <b>"+esc(r.verdict)+"</b> · Severity <b>"+esc(r.severity)+
-    "</b> · Confidence <b>"+r.confidence+"%</b><br>MITRE ATT&amp;CK <b>"+esc(r.tech)+"</b> — "+
-    esc(r.techName)+" ("+esc(r.tactic)+")";
+  document.getElementById("dHead").replaceChildren(
+    el("b", null, r.event_id),
+    " · Verdict ", el("b", null, r.verdict),
+    " · Severity ", el("b", null, r.severity),
+    " · Confidence ", el("b", null, r.confidence + "%"),
+    el("br"),
+    "MITRE ATT&CK ", el("b", null, r.tech),
+    " — " + r.techName + " (" + r.tactic + ")"
+  );
   const summaryEl = document.getElementById("dSummary");
   summaryEl.textContent = r.summary; summaryEl.style.display = "";
   const actionEl = document.getElementById("dAction");
   actionEl.textContent = "Recommended action: " + r.action; actionEl.style.display = "";
   ["dlReport","dlSigma","dlYara"].forEach(id => document.getElementById(id).disabled = false);
   document.getElementById("dCorr").textContent = "Correlation: " + r.correlation;
-  document.getElementById("dSource").innerHTML = "Source IP: <b>"+esc(r.source_ip)+"</b> ("+esc(r.country)+", synthetic)";
-  document.getElementById("dScore").innerHTML = "Demo abuse score: <b>"+r.abuse+"/100</b>";
-  document.getElementById("dTarget").innerHTML = "Target: <b>"+esc(r.destination_host)+"</b> ("+esc(r.user)+") · "+esc(r.event_type);
+  document.getElementById("dSource").replaceChildren(
+    "Source IP: ", el("b", null, r.source_ip), " (" + r.country + ", synthetic)"
+  );
+  document.getElementById("dScore").replaceChildren(
+    "Demo abuse score: ", el("b", null, r.abuse + "/100")
+  );
+  document.getElementById("dTarget").replaceChildren(
+    "Target: ", el("b", null, r.destination_host), " (" + r.user + ") · " + r.event_type
+  );
 }
 
 function downloadReport() {
@@ -350,8 +381,6 @@ function downloadReport() {
   URL.revokeObjectURL(a.href);
 }
 
-
-// ---- MITRE ATT&CK heatmap (mirrors src/mitre_heatmap.py) ----
 const TACTICS = ["Reconnaissance","Resource Development","Initial Access","Execution",
   "Persistence","Privilege Escalation","Defense Evasion","Credential Access","Discovery",
   "Lateral Movement","Collection","Command and Control","Exfiltration","Impact"];
@@ -374,21 +403,21 @@ function renderHeatmap() {
   document.getElementById("heatmapMeta").textContent =
     results.length + " alerts · " + covered + "/" + TACTICS.length +
     " tactics covered · " + Object.keys(cells).length + " techniques";
-  document.getElementById("heatmap").innerHTML = TACTICS.map(tactic => {
+  const cols = TACTICS.map(tactic => {
     const mine = Object.values(cells).filter(c => c.tactic === tactic)
       .sort((a,b) => a.tech.localeCompare(b.tech));
     const body = mine.length ? mine.map(c => {
       const alpha = (0.35 + 0.65 * (maxCount ? c.count / maxCount : 0)).toFixed(2);
-      return '<div class="heat-cell" style="background:' + SEV_COLOR[c.severity] +
-        ";opacity:" + alpha + '"><b>' + esc(c.tech) + "</b><br>" + esc(c.name) +
-        "<br>×" + c.count + " · " + esc(c.severity) + "</div>";
-    }).join("") : '<div class="heat-empty">no alerts</div>';
-    return '<div class="heat-col"><div class="heat-head">' + esc(tactic) +
-      "</div>" + body + "</div>";
-  }).join("");
+      const bg = SEV_COLOR[c.severity] || SEV_COLOR.Low;
+      return el("div", {className: "heat-cell", style: "background:" + bg + ";opacity:" + alpha},
+        el("b", null, c.tech), el("br"), c.name, el("br"), "×" + c.count + " · " + c.severity);
+    }) : [el("div", {className: "heat-empty"}, "no alerts")];
+    return el("div", {className: "heat-col"},
+      el("div", {className: "heat-head"}, tactic), ...body);
+  });
+  document.getElementById("heatmap").replaceChildren(...cols);
 }
 
-// ---- Sigma / YARA export (mirrors src/detection_export.py) ----
 const INDICATORS = ["powershell","-enc","-nop","hidden","vssadmin","shadow copy",
   "failed password","txt-record","dns tunnel","recon sweep","privileged","vault read"];
 function indicatorsOf(r) {
@@ -456,7 +485,6 @@ function downloadYara() {
   if (selected) downloadText(selected.event_id.toLowerCase() + ".yar", yaraRule(selected));
 }
 
-// ---- Purple-team simulator (mirrors src/purple_team.py) ----
 const PURPLE = {
   ransomware: {name:"Credential stuffing → ransomware staging", steps:[
     {name:"SSH brute force from known-bad source", log:{event_id:"PT-A1",timestamp:"2026-01-06T01:12:00Z",source_ip:"203.0.113.77",destination_host:"demo-web-01",user:"root",event_type:"SSH_AUTH_FAILURE",raw_message:"Failed password for root (58 attempts in 2 minutes)",failed_attempts:58,abuse:97,country:"DE"}},
@@ -479,7 +507,7 @@ function runPurple(id) {
   if (!scenario) return;
   const seen = {};
   let detected = 0;
-  const rows = scenario.steps.map(step => {
+  const stepEls = scenario.steps.map(step => {
     const prior = seen[step.log.source_ip] || 0;
     seen[step.log.source_ip] = prior + 1;
     const corr = prior
@@ -488,29 +516,24 @@ function runPurple(id) {
     const r = triage(step.log, corr);
     const hit = r.verdict !== "False Positive";
     if (hit) detected += 1;
-    return '<div class="purple-step ' + (hit ? "hit" : "miss") + '">' +
-      "<b>" + (hit ? "✓ DETECTED" : "✗ MISSED") + "</b> · " + esc(step.name) +
-      "<br><span>" + esc(r.tech) + " " + esc(r.techName) + " (" + esc(r.tactic) +
-      ") · " + esc(r.verdict) + " · " + esc(r.severity) + " · " + r.confidence +
-      "% confidence</span></div>";
-  }).join("");
+    return el("div", {className: "purple-step " + (hit ? "hit" : "miss")},
+      el("b", null, hit ? "✓ DETECTED" : "✗ MISSED"),
+      " · " + step.name,
+      el("br"),
+      el("span", null, r.tech + " " + r.techName + " (" + r.tactic + ") · " +
+        r.verdict + " · " + r.severity + " · " + r.confidence + "% confidence")
+    );
+  });
   const pct = Math.round(100 * detected / scenario.steps.length);
-  document.getElementById("purpleOut").innerHTML =
-    '<p class="purple-head"><b>' + esc(scenario.name) + "</b> — detection coverage " +
-    detected + "/" + scenario.steps.length + " (" + pct + "%)" +
+  const head = el("p", {className: "purple-head"},
+    el("b", null, scenario.name),
+    " — detection coverage " + detected + "/" + scenario.steps.length + " (" + pct + "%)" +
     (detected < scenario.steps.length
-      ? " · gaps are shown honestly, not hidden" : " · full chain detected") +
-    "</p>" + rows;
+      ? " · gaps are shown honestly, not hidden" : " · full chain detected")
+  );
+  document.getElementById("purpleOut").replaceChildren(head, ...stepEls);
 }
 
-// No auto-run on load: results appear only after the user presses
-// Run Demo Triage (or arrives via the Radar handoff below).
-
-// ----- Radar -> SOC handoff -------------------------------------------------
-// 3D Cyber Radar exports a suspicious event as ?radar_event=<base64url JSON>
-// in the same shape as the dashboard log upload. The payload is untrusted:
-// size-capped, field-whitelisted, length-capped, numbers clamped, and every
-// rendered value still goes through esc(). Nothing is sent or stored.
 function importRadarEvent() {
   const encoded = new URLSearchParams(location.search).get("radar_event");
   if (!encoded || encoded.length > 4096) return false;

@@ -1,4 +1,4 @@
 # Public synthetic demo only (demo_app.py): no LLM SDK, no API keys needed.
-streamlit>=1.35.0
-pandas>=2.0.0
-pydantic>=2.0.0
+streamlit==1.69.0
+pandas==3.1.2
+pydantic==2.14.4

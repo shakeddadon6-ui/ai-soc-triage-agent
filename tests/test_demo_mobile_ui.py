@@ -32,8 +32,8 @@ def _function_body(name: str) -> str:
 
 
 def _mobile_css() -> str:
-    start = HTML.index("@media (max-width:760px){", HTML.index("Mobile:"))
-    # The mobile block is the last rule in the stylesheet.
+    marker = "@media (max-width:760px){"
+    start = HTML.index(marker)
     return HTML[start:HTML.index("</style>", start)]
 
 
@@ -52,7 +52,6 @@ class NoResultsBeforeRunTests(unittest.TestCase):
         self.assertIn("No results yet", HTML)
         for metric in ("mTotal", "mTP", "mFP", "mHigh"):
             self.assertRegex(HTML, rf'id="{metric}">0<')
-        # Summary/action boxes and download buttons start hidden/disabled.
         self.assertIn('id="dSummary" style="display:none"', HTML)
         self.assertIn('id="dAction" style="display:none"', HTML)
         for btn in ("dlReport", "dlSigma", "dlYara"):
@@ -77,7 +76,7 @@ class MobileLayoutTests(unittest.TestCase):
         body = _function_body("runDemo")
         for label in ("Event", "Severity", "Verdict", "Source IP",
                       "Target", "MITRE", "Confidence"):
-            self.assertIn(f'data-label="{label}"', body)
+            self.assertRegex(body, rf'"data-label"\s*:\s*"{re.escape(label)}"')
 
     def test_heatmap_wraps_instead_of_scrolling_offscreen(self):
         css = _mobile_css()
@@ -88,11 +87,9 @@ class MobileLayoutTests(unittest.TestCase):
 
 class PurpleResetOnReplayTests(unittest.TestCase):
     def test_run_demo_clears_purple_output(self):
-        # Replay calls runDemo(), so clearing there resets Purple on replay
-        # (and on every fresh run).
         self.assertIn('onclick="runDemo()">↻ Replay</button>', HTML)
         body = _function_body("runDemo")
-        self.assertIn('document.getElementById("purpleOut").innerHTML = "";', body)
+        self.assertIn('document.getElementById("purpleOut").replaceChildren();', body)
 
     def test_run_demo_cancels_pending_row_timers(self):
         body = _function_body("runDemo")

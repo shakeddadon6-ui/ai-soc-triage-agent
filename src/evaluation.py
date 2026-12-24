@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Hashable, Iterable, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -40,35 +40,52 @@ _DOCUMENTATION_NETS = tuple(
 
 def validate_case(case: Mapping[str, Any]) -> None:
     """Raise ``ValueError`` if a labeled case is malformed or unsafe."""
-    if case.get("label") not in LABELS:
-        raise ValueError(f"case {case.get('id')!r}: label must be one of {LABELS}")
+    if not isinstance(case, Mapping):
+        raise ValueError("case must be a mapping object")
+    case_id = case.get("id")
+    label = case.get("label")
+    if not isinstance(label, str) or label not in LABELS:
+        raise ValueError(f"case {case_id!r}: label must be one of {LABELS}")
     log = case.get("log")
     if not isinstance(log, Mapping):
-        raise ValueError(f"case {case.get('id')!r}: missing log object")
+        raise ValueError(f"case {case_id!r}: missing log object")
     for field in _LOG_FIELDS:
         if field not in log:
-            raise ValueError(f"case {case.get('id')!r}: log missing {field}")
-    ip = ipaddress.ip_address(str(log["source_ip"]))
-    if not (ip.is_private or any(ip in net for net in _DOCUMENTATION_NETS)):
+            raise ValueError(f"case {case_id!r}: log missing {field}")
+    raw_ip = log["source_ip"]
+    try:
+        ip = ipaddress.ip_address(str(raw_ip))
+    except ValueError as exc:
         raise ValueError(
-            f"case {case.get('id')!r}: source_ip {ip} is not synthetic "
+            f"case {case_id!r}: invalid source_ip {raw_ip!r}"
+        ) from exc
+    check_ip = (
+        ip.ipv4_mapped
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped
+        else ip
+    )
+    if not (check_ip.is_private or any(check_ip in net for net in _DOCUMENTATION_NETS)):
+        raise ValueError(
+            f"case {case_id!r}: source_ip {ip} is not synthetic "
             "(private or RFC 5737 documentation range required)"
         )
     score = case.get("abuse_score")
-    if not isinstance(score, int) or not 0 <= score <= 100:
-        raise ValueError(f"case {case.get('id')!r}: abuse_score must be int 0..100")
+    if isinstance(score, bool) or not isinstance(score, int) or not 0 <= score <= 100:
+        raise ValueError(f"case {case_id!r}: abuse_score must be int 0..100")
 
 
 def load_labeled_dataset(path: str | Path) -> list[dict[str, Any]]:
     """Load and validate the labeled dataset JSON file."""
-    data = json.loads(Path(path).read_text(encoding="utf-8"))
-    cases = data["cases"] if isinstance(data, Mapping) else data
+    data = json.loads(Path(path).read_text(encoding="utf-8-sig"))
+    cases = data.get("cases") if isinstance(data, Mapping) else data
     if not isinstance(cases, list) or not cases:
         raise ValueError("dataset must contain a non-empty list of cases")
-    seen_ids = set()
+    seen_ids: set[Hashable] = set()
     for case in cases:
         validate_case(case)
         case_id = case.get("id")
+        if not isinstance(case_id, Hashable):
+            raise ValueError(f"case id must be hashable: {case_id!r}")
         if case_id in seen_ids:
             raise ValueError(f"duplicate case id: {case_id!r}")
         seen_ids.add(case_id)
@@ -79,8 +96,10 @@ def _verdict_of(prediction: Any) -> str:
     if isinstance(prediction, str):
         return prediction
     if isinstance(prediction, Mapping):
-        return str(prediction.get("verdict", ""))
-    return str(getattr(prediction, "verdict", ""))
+        raw = prediction.get("verdict")
+        return "" if raw is None else str(raw)
+    raw = getattr(prediction, "verdict", None)
+    return "" if raw is None else str(raw)
 
 
 def evaluate(
@@ -99,12 +118,14 @@ def evaluate(
             tp += 1
         elif predicted_positive and not actually_malicious:
             fp += 1
-            errors.append({"id": str(case.get("id")), "kind": "false_positive",
-                           "verdict": verdict})
+            errors.append(
+                {"id": str(case.get("id")), "kind": "false_positive", "verdict": verdict}
+            )
         elif not predicted_positive and actually_malicious:
             fn += 1
-            errors.append({"id": str(case.get("id")), "kind": "false_negative",
-                           "verdict": verdict})
+            errors.append(
+                {"id": str(case.get("id")), "kind": "false_negative", "verdict": verdict}
+            )
         else:
             tn += 1
     total = tp + fp + tn + fn

@@ -1,12 +1,16 @@
 import json
+import logging
 import os
 import re
+import shutil
 import socket
 import subprocess
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 from src.ip_utils import parse_ip
 from src.models import RawSecurityLog
 
+logger = logging.getLogger(__name__)
 
 IP_REGEX = re.compile(r"(?<![\d.A-Za-z])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 MAX_EVENTS_LIMIT = 500
@@ -18,6 +22,18 @@ def _validate_max_events(max_events: int) -> int:
     if max_events < 1 or max_events > MAX_EVENTS_LIMIT:
         raise ValueError(f"max_events must be between 1 and {MAX_EVENTS_LIMIT}")
     return max_events
+
+
+def _resolve_powershell() -> str:
+    """Prefer the full SystemRoot PowerShell path to avoid PATH hijacking."""
+    system_root = os.environ.get("SystemRoot")
+    if system_root:
+        candidate = os.path.join(
+            system_root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe"
+        )
+        if os.path.isfile(candidate):
+            return candidate
+    return shutil.which("powershell") or "powershell"
 
 
 def extract_source_ip(message: str) -> str:
@@ -41,6 +57,7 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
     Tries the Security log first (requires Admin); falls back to System/Application logs.
     """
     count = _validate_max_events(max_events)
+    powershell_bin = _resolve_powershell()
     ps_script = f"""
     $events = @()
     try {{
@@ -60,20 +77,31 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
     }} | ConvertTo-Json -Depth 3
     """
 
-    completed = subprocess.run(
-        ["powershell", "-NoProfile", "-Command", ps_script],
+    completed = subprocess.run(  # noqa: S603 - count is a validated int (1..500), shell=False
+        [powershell_bin, "-NoProfile", "-Command", ps_script],
         capture_output=True,
         text=True,
         encoding="utf-8",
         errors="replace",
         timeout=20,
+        shell=False,
+        check=False,
     )
+
+    if completed.returncode != 0:
+        logger.warning(
+            "PowerShell event collection exited with code %s: %s",
+            completed.returncode,
+            (completed.stderr or "").strip()[:300],
+        )
 
     raw_output = completed.stdout.strip()
     if not raw_output:
         return []
 
     parsed = json.loads(raw_output)
+    if not parsed:
+        return []
     if isinstance(parsed, dict):
         parsed = [parsed]
 
@@ -82,18 +110,23 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
     logs: list[RawSecurityLog] = []
 
     for item in parsed:
-        msg = (item.get("Message") or "No message details")[:500]
+        msg = str(item.get("Message") or "No message details")[:500]
         source_ip = extract_source_ip(msg)
 
-        event_code = item.get("Id", 0)
-        record_id = item.get("RecordId", int(datetime.now(timezone.utc).timestamp()))
-        log_name = item.get("LogName", "Windows")
-        provider = item.get("ProviderName", "WinEvent")
+        event_code = item.get("Id")
+        if event_code is None:
+            event_code = 0
+        record_id = item.get("RecordId")
+        if record_id is None:
+            record_id = int(datetime.now(UTC).timestamp())
+        log_name = str(item.get("LogName") or "Windows")
+        provider = str(item.get("ProviderName") or "WinEvent")
 
         logs.append(
             RawSecurityLog(
                 event_id=f"WIN-{log_name[:3].upper()}-{event_code}-{record_id}",
-                timestamp=item.get("TimeCreated") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                timestamp=item.get("TimeCreated")
+                or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 source_ip=source_ip,
                 destination_host=hostname,
                 user=current_user,

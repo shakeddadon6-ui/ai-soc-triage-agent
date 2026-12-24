@@ -14,32 +14,68 @@ Pure and offline — no network, no secrets, nothing stored.
 
 import ipaddress
 import json
+import logging
 import re
 
 from src.models import RawSecurityLog
 
+logger = logging.getLogger(__name__)
+
 MAX_ALERTS = 1000
 MAX_LINE_CHARS = 20000
+_MAX_ARRAY_CHARS = MAX_LINE_CHARS * 50
 _SAFE_ID = re.compile(r"[^A-Za-z0-9_.:-]+")
+# Sentinel fallback when a Wazuh alert omits or corrupts srcip (not a socket bind).
+_DEFAULT_SOURCE_IP = "0.0.0.0"  # noqa: S104  # nosec B104
 
 
-def _clean(value, limit=300, default=""):
+def _clean(value: object, limit: int = 300, default: str = "") -> str:
     text = str(value if value is not None else default)
     text = "".join(ch for ch in text if ch.isprintable()).strip()
     return text[:limit] or default
 
 
-def _clamp_int(value, lo, hi, default=0):
+def _clean_str_list(
+    value: object, item_limit: int, max_items: int = 8
+) -> list[str]:
+    if isinstance(value, str):
+        cleaned = _clean(value, item_limit)
+        return [cleaned] if cleaned else []
+    if not isinstance(value, list):
+        return []
+    out: list[str] = []
+    for item in value[:max_items]:
+        cleaned = _clean(item, item_limit)
+        if cleaned:
+            out.append(cleaned)
+    return out
+
+
+def _clamp_int(value: object, lo: int, hi: int, default: int = 0) -> int:
+    if value is None:
+        return default
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        logger.warning(
+            "Invalid Wazuh integer value %r; defaulting to %d", value, default
+        )
+        return default
     try:
         return max(lo, min(hi, int(value)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
+        logger.warning(
+            "Invalid Wazuh integer value %r; defaulting to %d", value, default
+        )
         return default
 
 
-def _valid_ip(value, default="0.0.0.0"):
+def _valid_ip(value: object, default: str = _DEFAULT_SOURCE_IP) -> str:
+    cleaned = _clean(value, 45, default)
     try:
-        return str(ipaddress.ip_address(_clean(value, 45, default)))
+        return str(ipaddress.ip_address(cleaned))
     except ValueError:
+        logger.warning(
+            "Invalid Wazuh source IP %r; defaulting to %s", cleaned, default
+        )
         return default
 
 
@@ -86,8 +122,9 @@ def wazuh_alert_to_log(alert: dict) -> dict:
         destination_host=host,
         user=user,
         event_type=f"WAZUH_RULE_{rule_id}",
-        raw_message=(f"Wazuh rule {rule_id} (level {level}): {description}. "
-                     f"{full_log}").strip()[:500],
+        raw_message=(
+            f"Wazuh rule {rule_id} (level {level}): {description}. {full_log}"
+        ).strip()[:500],
         failed_attempts=frequency,
     )
     return {
@@ -96,10 +133,9 @@ def wazuh_alert_to_log(alert: dict) -> dict:
         "rule_level": level,
         "severity": severity_from_level(level),
         "mitre": {
-            "ids": [_clean(i, 16) for i in (mitre.get("id") or [])][:8],
-            "tactics": [_clean(t, 60) for t in (mitre.get("tactic") or [])][:8],
-            "techniques": [_clean(t, 60)
-                           for t in (mitre.get("technique") or [])][:8],
+            "ids": _clean_str_list(mitre.get("id"), 16),
+            "tactics": _clean_str_list(mitre.get("tactic"), 60),
+            "techniques": _clean_str_list(mitre.get("technique"), 60),
         },
     }
 
@@ -113,26 +149,45 @@ def parse_wazuh_alerts(text: str) -> list[dict]:
     if not isinstance(text, str) or not text.strip():
         return []
     stripped = text.strip()
-    raw_alerts: list = []
+    raw_alerts: list[object] = []
     if stripped.startswith("["):
+        if len(stripped) > _MAX_ARRAY_CHARS:
+            logger.warning(
+                "Wazuh JSON array exceeds %d chars; skipping parse", _MAX_ARRAY_CHARS
+            )
+            return []
         try:
-            parsed = json.loads(stripped[: MAX_LINE_CHARS * 50])
-            raw_alerts = parsed if isinstance(parsed, list) else []
-        except json.JSONDecodeError:
-            raw_alerts = []
+            parsed = json.loads(stripped)
+            if isinstance(parsed, list):
+                raw_alerts = parsed
+            else:
+                logger.warning("Expected a JSON array of Wazuh alerts")
+        except json.JSONDecodeError as exc:
+            logger.warning("Failed to parse Wazuh JSON array: %s", exc)
     else:
-        for line in stripped.splitlines()[:MAX_ALERTS * 2]:
-            line = line.strip()
-            if not line or len(line) > MAX_LINE_CHARS:
+        for line_no, raw_line in enumerate(
+            stripped.splitlines()[: MAX_ALERTS * 2], start=1
+        ):
+            line = raw_line.strip()
+            if not line:
+                continue
+            if len(line) > MAX_LINE_CHARS:
+                logger.warning(
+                    "Line %d exceeds %d chars; skipping Wazuh alert",
+                    line_no,
+                    MAX_LINE_CHARS,
+                )
                 continue
             try:
                 raw_alerts.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue
-    records = []
+            except json.JSONDecodeError as exc:
+                logger.warning(
+                    "Line %d: skipping malformed Wazuh JSON (%s)", line_no, exc
+                )
+    records: list[dict] = []
     for alert in raw_alerts[:MAX_ALERTS]:
         try:
             records.append(wazuh_alert_to_log(alert))
-        except ValueError:
-            continue
+        except ValueError as exc:
+            logger.warning("Skipping invalid Wazuh alert: %s", exc)
     return sorted(records, key=lambda r: r["rule_level"], reverse=True)

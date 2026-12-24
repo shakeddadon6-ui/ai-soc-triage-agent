@@ -29,10 +29,11 @@ import hmac
 import json
 import os
 import secrets
+import threading
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Callable, Optional
 
 ENV_HMAC_KEY = "SOC_AUDIT_HMAC_KEY"
 ENV_LEDGER_PATH = "SOC_AUDIT_LEDGER_PATH"
@@ -62,10 +63,10 @@ class ApprovalStateError(ApprovalError):
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _load_key(key: Optional[str] = None) -> bytes:
+def _load_key(key: str | None = None) -> bytes:
     raw = key if key is not None else os.environ.get(ENV_HMAC_KEY, "")
     raw = (raw or "").strip()
     if len(raw) < _MIN_KEY_LENGTH:
@@ -85,30 +86,33 @@ def _canonical(obj: dict) -> bytes:
 class AuditLedger:
     """Append-only JSONL ledger with a hash chain + HMAC-SHA256 signatures."""
 
-    def __init__(self, path: str | Path | None = None, key: Optional[str] = None):
+    def __init__(self, path: str | Path | None = None, key: str | None = None):
         self.path = Path(path or os.environ.get(ENV_LEDGER_PATH) or DEFAULT_LEDGER_PATH)
         self._key = _load_key(key)  # raises MissingAuditKeyError -> fail-closed
+        self._lock = threading.Lock()
 
     # -- writing ---------------------------------------------------------
     def append(self, event: str, payload: dict) -> dict:
-        records = self.records()
-        prev_hash = records[-1]["hash"] if records else GENESIS_HASH
-        body = {
-            "seq": len(records) + 1,
-            "ts": _utc_now(),
-            "event": event,
-            "payload": payload,
-            "prev_hash": prev_hash,
-        }
-        record_hash = hashlib.sha256(_canonical(body)).hexdigest()
-        signature = hmac.new(
-            self._key, record_hash.encode("ascii"), hashlib.sha256
-        ).hexdigest()
-        record = {**body, "hash": record_hash, "hmac": signature}
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with self.path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record, sort_keys=True) + "\n")
-        return record
+        with self._lock:
+            records = self.records()
+            prev_hash = records[-1]["hash"] if records else GENESIS_HASH
+            body = {
+                "seq": len(records) + 1,
+                "ts": _utc_now(),
+                "event": event,
+                "payload": payload,
+                "prev_hash": prev_hash,
+            }
+            record_hash = hashlib.sha256(_canonical(body)).hexdigest()
+            signature = hmac.new(
+                self._key, record_hash.encode("ascii"), hashlib.sha256
+            ).hexdigest()
+            record = {**body, "hash": record_hash, "hmac": signature}
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            with self.path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(record, sort_keys=True) + "\n")
+                fh.flush()
+            return record
 
     # -- reading / verification ------------------------------------------
     def records(self) -> list[dict]:
@@ -131,22 +135,33 @@ class AuditLedger:
             return False, [f"ledger unreadable: {exc}"]
         for index, record in enumerate(records, start=1):
             where = f"record #{index}"
-            if record.get("seq") != index:
-                errors.append(f"{where}: seq {record.get('seq')!r} != {index}")
+            if not isinstance(record, dict):
+                errors.append(f"{where}: record is not a JSON object")
+                prev_hash = ""
+                continue
+            seq = record.get("seq")
+            if isinstance(seq, bool) or seq != index:
+                errors.append(f"{where}: seq {seq!r} != {index}")
             if record.get("prev_hash") != prev_hash:
                 errors.append(f"{where}: prev_hash does not match previous record")
             body = {
                 k: record.get(k) for k in ("seq", "ts", "event", "payload", "prev_hash")
             }
             expected_hash = hashlib.sha256(_canonical(body)).hexdigest()
-            if not hmac.compare_digest(str(record.get("hash", "")), expected_hash):
+            stored_hash = str(record.get("hash", ""))
+            if not hmac.compare_digest(
+                stored_hash.encode("utf-8"), expected_hash.encode("ascii")
+            ):
                 errors.append(f"{where}: hash mismatch (record was modified)")
             expected_sig = hmac.new(
                 self._key, expected_hash.encode("ascii"), hashlib.sha256
             ).hexdigest()
-            if not hmac.compare_digest(str(record.get("hmac", "")), expected_sig):
+            stored_sig = str(record.get("hmac", ""))
+            if not hmac.compare_digest(
+                stored_sig.encode("utf-8"), expected_sig.encode("ascii")
+            ):
                 errors.append(f"{where}: HMAC signature mismatch (wrong key or forgery)")
-            prev_hash = str(record.get("hash", ""))
+            prev_hash = stored_hash
         return (not errors), errors
 
 
@@ -182,7 +197,7 @@ class ApprovalGate:
         self,
         ledger: AuditLedger,
         executor: Callable[[ContainmentRequest], None],
-        rollback_executor: Optional[Callable[[ContainmentRequest], None]] = None,
+        rollback_executor: Callable[[ContainmentRequest], None] | None = None,
     ):
         self.ledger = ledger
         self._executor = executor
@@ -193,8 +208,14 @@ class ApprovalGate:
     # -- state reconstruction ---------------------------------------------
     def _replay(self) -> None:
         for record in self.ledger.records():
+            if not isinstance(record, dict):
+                continue
             payload = record.get("payload") or {}
+            if not isinstance(payload, dict):
+                continue
             action_id = payload.get("action_id", "")
+            if not action_id:
+                continue
             event = record.get("event")
             if event == EVENT_REQUESTED:
                 self._requests[action_id] = ContainmentRequest(
@@ -261,7 +282,9 @@ class ApprovalGate:
         self._requests[req.action_id] = req
         return req
 
-    def _decide(self, action_id: str, approver: str, note: str, approve: bool):
+    def _decide(
+        self, action_id: str, approver: str, note: str, approve: bool
+    ) -> ContainmentRequest:
         req = self.get(action_id)
         approver = (approver or "").strip()
         if not approver:
@@ -273,22 +296,25 @@ class ApprovalGate:
             raise ApprovalStateError(
                 f"cannot decide action {action_id}: status is {req.status!r}, not 'pending'"
             )
-        req.status = "approved" if approve else "denied"
-        req.decided_by = approver
-        req.decided_at = _utc_now()
-        req.decision_note = note
+        decided_at = _utc_now()
         self.ledger.append(
             EVENT_APPROVED if approve else EVENT_DENIED,
             {
                 "action_id": action_id,
                 "approver": approver,
-                "decided_at": req.decided_at,
+                "decided_at": decided_at,
                 "note": note,
             },
         )
+        req.status = "approved" if approve else "denied"
+        req.decided_by = approver
+        req.decided_at = decided_at
+        req.decision_note = note
         return req
 
-    def approve(self, action_id: str, approver: str, note: str = "") -> ContainmentRequest:
+    def approve(
+        self, action_id: str, approver: str, note: str = ""
+    ) -> ContainmentRequest:
         return self._decide(action_id, approver, note, approve=True)
 
     def deny(self, action_id: str, approver: str, note: str = "") -> ContainmentRequest:
@@ -313,8 +339,7 @@ class ApprovalGate:
                 "explicit human approval is required first"
             )
         self._executor(req)
-        req.status = "executed"
-        req.executed_at = _utc_now()
+        executed_at = _utc_now()
         self.ledger.append(
             EVENT_EXECUTED,
             {
@@ -322,9 +347,11 @@ class ApprovalGate:
                 "action_type": req.action_type,
                 "target": req.target,
                 "approved_by": req.decided_by,
-                "executed_at": req.executed_at,
+                "executed_at": executed_at,
             },
         )
+        req.status = "executed"
+        req.executed_at = executed_at
         return req
 
     def rollback(self, action_id: str, operator: str, reason: str) -> ContainmentRequest:
@@ -339,10 +366,7 @@ class ApprovalGate:
         if self._rollback_executor is None:
             raise ApprovalStateError("no rollback executor configured for this gate")
         self._rollback_executor(req)
-        req.status = "rolled_back"
-        req.rolled_back_by = operator
-        req.rolled_back_at = _utc_now()
-        req.rollback_reason = reason
+        rolled_back_at = _utc_now()
         self.ledger.append(
             EVENT_ROLLED_BACK,
             {
@@ -351,7 +375,11 @@ class ApprovalGate:
                 "target": req.target,
                 "operator": operator,
                 "reason": reason,
-                "rolled_back_at": req.rolled_back_at,
+                "rolled_back_at": rolled_back_at,
             },
         )
+        req.status = "rolled_back"
+        req.rolled_back_by = operator
+        req.rolled_back_at = rolled_back_at
+        req.rollback_reason = reason
         return req

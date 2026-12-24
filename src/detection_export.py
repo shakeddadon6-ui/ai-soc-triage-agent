@@ -10,13 +10,13 @@ Security notes
 Alert fields are attacker-influenced (usernames, command lines, hostnames),
 so every value embedded in a rule is treated as untrusted:
 
-* control characters are stripped and lengths are capped;
-* credential-looking ``key=value`` pairs in free text are redacted before
+- control characters are stripped and lengths are capped;
+- credential-looking ``key=value`` pairs in free text are redacted before
   they can leak into a shared rule;
-* YAML strings are emitted JSON-quoted (valid YAML), and YARA strings are
+- YAML strings are emitted JSON-quoted (valid YAML), and YARA strings are
   escaped byte-by-byte, so a crafted message cannot break out of its string
   and inject extra rule logic;
-* the MITRE technique id and severity/verdict are validated against an
+- the MITRE technique id and severity/verdict are validated against an
   allow-list and rejected otherwise.
 
 The generated rules are *starting points* for a detection engineer: status
@@ -30,6 +30,7 @@ import json
 import re
 import uuid
 from collections.abc import Mapping
+from datetime import date
 from typing import Any
 
 _SEVERITY_TO_SIGMA_LEVEL = {
@@ -39,10 +40,10 @@ _SEVERITY_TO_SIGMA_LEVEL = {
     "Low": "low",
 }
 _VERDICTS = {"True Positive", "False Positive", "Suspicious"}
-_TECHNIQUE_RE = re.compile(r"^T\d{4}(?:\.\d{3})?$")
+_TECHNIQUE_RE = re.compile(r"T\d{4}(?:\.\d{3})?")
 _SECRET_RE = re.compile(
-    r"(?i)\b(api[_-]?key|access[_-]?token|auth[_-]?token|password|passwd|"
-    r"secret)\b\s*[:=]\s*\S+|\bbearer\s+\S+"
+    r"(?i)\b(api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|"
+    r"password|passwd|secret)\b\s*[:=]\s*(?:\"[^\"]*\"|'[^']*'|\S+)|\bbearer\s+\S+"
 )
 _CONTROL_RE = re.compile(r"[\x00-\x1f\x7f]")
 _MAX_TEXT = 300
@@ -100,7 +101,7 @@ def _clean(value: Any, limit: int = _MAX_TEXT) -> str:
 
 def _validate(alert: Any) -> dict[str, str]:
     technique = str(_field(alert, "mitre_technique_id")).strip().upper()
-    if not _TECHNIQUE_RE.match(technique):
+    if not _TECHNIQUE_RE.fullmatch(technique):
         raise ValueError(f"invalid MITRE technique id: {technique!r}")
     severity = str(_field(alert, "severity", "Medium")).strip().title()
     if severity not in _SEVERITY_TO_SIGMA_LEVEL:
@@ -127,7 +128,11 @@ def _rule_date(alert: Any) -> str:
     timestamp = str(_field(alert, "timestamp"))
     match = re.match(r"^(\d{4})-(\d{2})-(\d{2})", timestamp)
     if match:
-        return "/".join(match.groups())
+        year, month, day = (int(part) for part in match.groups())
+        try:
+            return date(year, month, day).strftime("%Y/%m/%d")
+        except ValueError:
+            return "2026/01/01"
     return "2026/01/01"
 
 
@@ -140,7 +145,7 @@ def export_sigma_rule(alert: Any) -> str:
     """Return a Sigma YAML rule hunting for alerts like ``alert``."""
     meta = _validate(alert)
     technique = meta["technique"]
-    event_id = _clean(_field(alert, "event_id", "unknown"), 80)
+    event_id = _clean(_field(alert, "event_id", "unknown"), 80) or "unknown"
     tech_name = _clean(_field(alert, "mitre_technique_name", technique), 80)
     tactic = _clean(_field(alert, "mitre_tactic", "Unknown"), 60)
     summary = _clean(_field(alert, "summary")) or (
@@ -191,17 +196,26 @@ def export_sigma_rule(alert: Any) -> str:
         f"    product: {product}",
         f"    category: {category}",
         "detection:",
-        "    selection:",
     ]
-    for sigma_field, value in selection:
-        lines.append(f"        {sigma_field}: {_yaml_str(value)}")
-    if keywords:
-        lines.append("    keywords:")
-        for keyword in keywords:
-            lines.append(f"        - {_yaml_str(keyword)}")
-        lines.append("    condition: selection and keywords")
+    if selection:
+        lines.append("    selection:")
+        for sigma_field, value in selection:
+            lines.append(f"        {sigma_field}: {_yaml_str(value)}")
+        if keywords:
+            lines.append("    keywords:")
+            for keyword in keywords:
+                lines.append(f"        - {_yaml_str(keyword)}")
+            lines.append("    condition: selection and keywords")
+        else:
+            lines.append("    condition: selection")
     else:
-        lines.append("    condition: selection")
+        fallback_keywords = keywords or [
+            _clean(_field(alert, "raw_message"), 160) or technique
+        ]
+        lines.append("    keywords:")
+        for keyword in fallback_keywords:
+            lines.append(f"        - {_yaml_str(keyword)}")
+        lines.append("    condition: keywords")
     lines += [
         "falsepositives:",
         "    - Legitimate administration or authorized testing matching the same pattern",
@@ -233,7 +247,7 @@ def export_yara_rule(alert: Any) -> str:
     """Return a YARA rule matching the alert's textual indicators."""
     meta = _validate(alert)
     technique = meta["technique"]
-    event_id = _clean(_field(alert, "event_id", "unknown"), 80)
+    event_id = _clean(_field(alert, "event_id", "unknown"), 80) or "unknown"
     tech_name = _clean(_field(alert, "mitre_technique_name", technique), 80)
     tactic = _clean(_field(alert, "mitre_tactic", "Unknown"), 60)
     rule_name = re.sub(
@@ -252,11 +266,12 @@ def export_yara_rule(alert: Any) -> str:
     if not strings:
         strings.append(_clean(_field(alert, "event_type"), 80) or technique)
 
+    description = f"Generated from triaged alert {event_id}: {tech_name}"
     lines = [
         f"rule {rule_name}",
         "{",
         "    meta:",
-        f'        description = "{_yara_escape(f"Generated from triaged alert {event_id}: {tech_name}")}"',
+        f'        description = "{_yara_escape(description)}"',
         f'        mitre_technique = "{technique}"',
         f'        mitre_tactic = "{_yara_escape(tactic)}"',
         f'        severity = "{meta["severity"]}"',
@@ -274,9 +289,8 @@ def export_yara_rule(alert: Any) -> str:
 def export_detection_pack(alert: Any) -> dict[str, str]:
     """Return ``{filename: content}`` for the Sigma + YARA pair."""
     meta = _validate(alert)
-    event_id = re.sub(
-        r"[^A-Za-z0-9_-]", "_", _clean(_field(alert, "event_id", "alert"), 80)
-    )
+    raw_event_id = _clean(_field(alert, "event_id", "alert"), 80)
+    event_id = re.sub(r"[^A-Za-z0-9_-]", "_", raw_event_id).strip("_") or "alert"
     stem = f"{event_id}_{meta['technique'].replace('.', '_')}".lower()
     return {
         f"{stem}.sigma.yml": export_sigma_rule(alert),

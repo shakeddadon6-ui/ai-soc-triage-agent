@@ -2,26 +2,33 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+
 from dotenv import load_dotenv
-from src.models import RawSecurityLog
+
+from src.correlation_engine import get_correlation_context
+from src.database import init_db, is_event_processed, save_alert, update_alert_status
+from src.demo_data import get_demo_intel
+from src.demo_triage import analyze_alert_demo, is_demo_mode
 from src.ip_utils import (
     is_blockable_ip,
     is_documentation_ip,
     is_non_public_ip,
     parse_ip,
 )
+from src.models import RawSecurityLog
 from src.threat_intel import check_ip_reputation
-from src.correlation_engine import get_correlation_context
-from src.demo_data import get_demo_intel
-from src.demo_triage import analyze_alert_demo, is_demo_mode
 from src.triage_engine import analyze_alert
-from src.database import init_db, is_event_processed, save_alert, update_alert_status
 
 load_dotenv()
 
 BLOCKLIST_PATH = Path("firewall_blocklist.txt")
+
+
+def _sanitize_reason(reason: str) -> str:
+    """Flatten CR/LF so untrusted reason text cannot inject blocklist lines."""
+    return str(reason).replace("\r", " ").replace("\n", " ").strip()
 
 
 def is_private_address(ip_str: str) -> bool:
@@ -45,27 +52,31 @@ def enforce_soar_block(ip_address: str, reason: str, simulate: bool = False) -> 
     """
     if not is_blockable_ip(ip_address, allow_documentation=simulate):
         return False
+    clean_reason = _sanitize_reason(reason)
     if is_documentation_ip(ip_address):
-        reason = f"DEMO-SIMULATED {reason}"
-    existing = BLOCKLIST_PATH.read_text(encoding="utf-8") if BLOCKLIST_PATH.exists() else ""
+        clean_reason = f"DEMO-SIMULATED {clean_reason}"
+    blocklist = Path(BLOCKLIST_PATH)
+    existing = blocklist.read_text(encoding="utf-8") if blocklist.exists() else ""
     prefix = f"{ip_address} |"
     if not any(line.startswith(prefix) for line in existing.splitlines()):
-        ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        with BLOCKLIST_PATH.open("a", encoding="utf-8") as f:
-            f.write(f"{ip_address} | {ts} | {reason}\n")
+        blocklist.parent.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        with blocklist.open("a", encoding="utf-8") as f:
+            f.write(f"{ip_address} | {ts} | {clean_reason}\n")
     return True
 
 
 def remove_soar_block(ip_address: str) -> None:
     """Rollback counterpart of enforce_soar_block: drop the IP's line."""
-    if not BLOCKLIST_PATH.exists():
+    blocklist = Path(BLOCKLIST_PATH)
+    if not blocklist.exists():
         return
     kept = [
         line
-        for line in BLOCKLIST_PATH.read_text(encoding="utf-8").splitlines()
+        for line in blocklist.read_text(encoding="utf-8").splitlines()
         if not line.startswith(f"{ip_address} |")
     ]
-    BLOCKLIST_PATH.write_text(
+    blocklist.write_text(
         "".join(line + "\n" for line in kept), encoding="utf-8"
     )
 
@@ -95,14 +106,24 @@ def gated_containment(
     the request stays pending in the ledger for an approver and nothing
     is executed.
     """
-    from src.approval_gate import ApprovalGate, AuditLedger, MissingAuditKeyError
+    from src.approval_gate import (
+        ApprovalError,
+        ApprovalGate,
+        AuditLedger,
+        MissingAuditKeyError,
+    )
+
+    class _BlockSkippedError(ApprovalError):
+        pass
+
+    def _execute_block(req) -> None:
+        if enforce_soar_block(req.target, reason, simulate=simulate) is False:
+            raise _BlockSkippedError(f"SOAR policy skipped blocking {req.target}")
 
     try:
         gate = ApprovalGate(
             AuditLedger(),
-            executor=lambda req: enforce_soar_block(
-                req.target, reason, simulate=simulate
-            ),
+            executor=_execute_block,
             rollback_executor=lambda req: remove_soar_block(req.target),
         )
     except MissingAuditKeyError as exc:
@@ -113,13 +134,23 @@ def gated_containment(
     )
     print(f"    [SOAR-GATE] Containment requested ({req.action_id}): block {ip_address}")
     if interactive and sys.stdin.isatty():
-        approver = input(
-            "    [SOAR-GATE] Type your name to approve this block, "
-            "or press Enter to deny: "
-        ).strip()
+        try:
+            approver = input(
+                "    [SOAR-GATE] Type your name to approve this block, "
+                "or press Enter to deny: "
+            ).strip()
+        except EOFError:
+            approver = ""
         if approver:
             gate.approve(req.action_id, approver)
-            gate.execute(req.action_id)
+            try:
+                gate.execute(req.action_id)
+            except _BlockSkippedError:
+                print(
+                    f"    [SOAR-GATE] Approved by {approver}, "
+                    f"but SOAR policy skipped blocking {ip_address}."
+                )
+                return "Not Blocked (skipped by SOAR policy)"
             print(f"    [SOAR-GATE] Approved by {approver}; blocked {ip_address}.")
             return "Blocked (Human Approved)"
         gate.deny(req.action_id, "operator (interactive)", note="denied at prompt")
@@ -212,7 +243,7 @@ def process_logs(logs: list[RawSecurityLog], demo: bool | None = None) -> int:
     return processed_count
 
 
-def run_pipeline():
+def run_pipeline() -> None:
     if is_demo_mode():
         from src.demo_data import get_demo_logs
 
@@ -221,7 +252,9 @@ def run_pipeline():
         process_logs(logs, demo=True)
         return
     logs_path = Path("sample_data/security_logs.json")
-    raw_items = json.loads(logs_path.read_text(encoding="utf-8"))
+    raw_items = json.loads(logs_path.read_text(encoding="utf-8-sig"))
+    if not isinstance(raw_items, list):
+        raise ValueError("sample_data/security_logs.json must contain a JSON array.")
     logs = [RawSecurityLog(**item) for item in raw_items]
     print(f"[*] Loaded {len(logs)} security events. Starting AI Triage...\n")
     process_logs(logs)

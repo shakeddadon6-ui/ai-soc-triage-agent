@@ -1,11 +1,18 @@
 import json
+import logging
 import os
 import time
+
 from src.models import RawSecurityLog, ThreatIntelReport, TriageResult
+
+logger = logging.getLogger(__name__)
 
 _MAX_FIELD_CHARS = 128
 _MAX_MESSAGE_CHARS = 2000
 _MAX_CORRELATION_CHARS = 1000
+_DEFAULT_MODEL = "gemini-3.5-flash-lite"
+_MAX_ATTEMPTS = 4
+_RETRYABLE_STATUS_CODES = (429, 503)
 
 SYSTEM_INSTRUCTION = (
     "You are an expert Tier-2 SOC Analyst. Analyze ONLY the JSON telemetry "
@@ -84,13 +91,19 @@ def analyze_alert(
     from google.genai import types
     from google.genai.errors import APIError
 
-    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
+    raw_api_key = os.getenv("GEMINI_API_KEY")
+    api_key = raw_api_key.strip() or None if raw_api_key is not None else None
+    model_name = (
+        os.getenv("GEMINI_MODEL") or _DEFAULT_MODEL
+    ).strip() or _DEFAULT_MODEL
+
+    client = genai.Client(api_key=api_key)
     prompt = build_triage_prompt(log, intel, correlation_context)
 
-    for attempt in range(4):
+    for attempt in range(_MAX_ATTEMPTS):
         try:
             response = client.models.generate_content(
-                model="gemini-3.5-flash-lite",
+                model=model_name,
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_INSTRUCTION,
@@ -99,11 +112,19 @@ def analyze_alert(
                     temperature=0.1,
                 ),
             )
+            if not response.text:
+                raise RuntimeError("Gemini returned an empty response body.")
             return TriageResult.model_validate_json(response.text)
-        except APIError as e:
-            if e.code in (429, 503) and attempt < 3:
+        except APIError as exc:
+            if exc.code in _RETRYABLE_STATUS_CODES and attempt < _MAX_ATTEMPTS - 1:
                 wait_seconds = 5 * (attempt + 1)
-                print(f"    [!] API busy (HTTP {e.code}), retrying in {wait_seconds}s...")
+                logger.warning(
+                    "Gemini API busy (HTTP %s), retrying in %ss...",
+                    exc.code,
+                    wait_seconds,
+                )
                 time.sleep(wait_seconds)
             else:
                 raise
+
+    raise RuntimeError("Gemini triage failed after maximum retry attempts.")

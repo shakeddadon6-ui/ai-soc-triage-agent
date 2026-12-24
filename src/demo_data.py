@@ -8,10 +8,12 @@ likewise fictional and served from memory: demo mode makes no network calls
 and needs no API keys.
 """
 
+from typing import Any
+
 from src.ip_utils import is_internal_ip, parse_ip
 from src.models import RawSecurityLog, ThreatIntelReport
 
-DEMO_LOGS: list[dict] = [
+DEMO_LOGS: list[dict[str, Any]] = [
     {
         "event_id": "DEMO-1001",
         "timestamp": "2026-01-05T02:14:09Z",
@@ -96,7 +98,7 @@ DEMO_LOGS: list[dict] = [
 
 # Fictional intel for the synthetic addresses above. Country codes are part of
 # the scenario, not a lookup result.
-_DEMO_INTEL: dict[str, dict] = {
+_DEMO_INTEL: dict[str, dict[str, Any]] = {
     "203.0.113.45": {
         "abuse_confidence_score": 98,
         "country_code": "DE",
@@ -131,9 +133,11 @@ def get_demo_logs() -> list[RawSecurityLog]:
 
 def get_demo_intel(ip_address: str) -> ThreatIntelReport:
     """Offline, fictional threat intel for demo mode (no network, no keys)."""
-    if parse_ip(ip_address) is None:
+    parsed = parse_ip(ip_address)
+    if parsed is None:
+        display_ip = "" if ip_address is None else str(ip_address)
         return ThreatIntelReport(
-            ip_address=ip_address,
+            ip_address=display_ip,
             abuse_confidence_score=0,
             country_code="INVALID",
             isp="Invalid IP Address (synthetic)",
@@ -147,8 +151,8 @@ def get_demo_intel(ip_address: str) -> ThreatIntelReport:
             isp="Demo Internal Network (synthetic)",
             total_reports=0,
         )
-    known = _DEMO_INTEL.get(ip_address)
-    if known:
+    known = _DEMO_INTEL.get(str(parsed))
+    if known is not None:
         return ThreatIntelReport(ip_address=ip_address, **known)
     return ThreatIntelReport(
         ip_address=ip_address,

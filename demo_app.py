@@ -8,24 +8,36 @@ Hosted:       see render.yaml / README "Live Demo" (Streamlit Community Cloud
               heuristic in src/demo_triage.py.
 """
 
+import re
+
 import pandas as pd
 import streamlit as st
 
 from src.demo_data import get_demo_intel, get_demo_logs
 from src.demo_triage import analyze_alert_demo
 
-st.set_page_config(page_title="AI SOC Triage — Live Demo", layout="wide")
-st.title("🛡️ AI SOC Triage & Incident Response — Live Demo")
-st.info(
-    "🧪 **Synthetic demo:** all events, IPs (RFC 5737 documentation ranges), "
-    "hosts and threat-intel values are fictional. Triage runs a transparent "
-    "offline heuristic — no Gemini/API keys, no network, nothing is stored. "
-    "Clone the repo and add your own keys for the full AI pipeline."
-)
+_UNSAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9_.-]+")
+
+
+def _single_line(value: object) -> str:
+    """Flatten CR/LF so values cannot break Markdown line structure."""
+    text = "" if value is None else str(value)
+    return text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+
+
+def _inline_code(value: object) -> str:
+    """Keep values from breaking out of Markdown inline code spans."""
+    return _single_line(value).replace("`", "'")
+
+
+def _safe_filename_part(value: object) -> str:
+    """Sanitize an event identifier before embedding it in a download filename."""
+    cleaned = _UNSAFE_FILENAME_RE.sub("_", str(value or "")).strip("._")
+    return cleaned or "alert"
 
 
 def run_demo() -> pd.DataFrame:
-    rows = []
+    rows: list[dict[str, object]] = []
     seen_ips: dict[str, int] = {}
     for log in get_demo_logs():
         intel = get_demo_intel(log.source_ip)
@@ -33,7 +45,7 @@ def run_demo() -> pd.DataFrame:
         correlation = (
             f"REPEAT SOURCE IP: {log.source_ip} appeared in {prior} prior alert(s)."
             if prior
-            else "No correlated prior activity found for this IP or user."
+            else "No correlated prior activity found for this IP."
         )
         seen_ips[log.source_ip] = prior + 1
         result = analyze_alert_demo(log, intel, correlation)
@@ -61,7 +73,21 @@ def run_demo() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+st.set_page_config(page_title="AI SOC Triage — Live Demo", layout="wide")
+st.title("🛡️ AI SOC Triage & Incident Response — Live Demo")
+st.info(
+    "🧪 **Synthetic demo:** all events, IPs (RFC 5737 documentation and "
+    "RFC 1918 private ranges), hosts and threat-intel values are fictional. "
+    "Triage runs a transparent offline heuristic — no Gemini/API keys, no "
+    "network, nothing is stored. Clone the repo and add your own keys for "
+    "the full AI pipeline."
+)
+
 df = run_demo()
+
+if df.empty:
+    st.warning("No synthetic demo events available.")
+    st.stop()
 
 col1, col2, col3, col4 = st.columns(4)
 col1.metric("Synthetic Alerts", len(df))
@@ -74,8 +100,14 @@ st.subheader("Triaged Synthetic Alerts")
 st.dataframe(
     df[
         [
-            "event_id", "timestamp", "severity", "verdict", "source_ip",
-            "destination_host", "mitre_technique_id", "mitre_technique_name",
+            "event_id",
+            "timestamp",
+            "severity",
+            "verdict",
+            "source_ip",
+            "destination_host",
+            "mitre_technique_id",
+            "mitre_technique_name",
             "confidence_score",
         ]
     ],
@@ -91,28 +123,36 @@ row = df[df["event_id"] == selected_id].iloc[0]
 left, right = st.columns([2, 1])
 with left:
     st.markdown(
-        f"**Verdict:** `{row['verdict']}` | **Severity:** `{row['severity']}` | "
-        f"**Confidence:** `{row['confidence_score']}%`"
+        f"**Verdict:** `{_inline_code(row['verdict'])}` | "
+        f"**Severity:** `{_inline_code(row['severity'])}` | "
+        f"**Confidence:** `{_inline_code(row['confidence_score'])}%`"
     )
     st.markdown(
-        f"**MITRE ATT&CK:** `{row['mitre_technique_id']}` — "
-        f"{row['mitre_technique_name']} (*{row['mitre_tactic']}*)"
+        f"**MITRE ATT&CK:** `{_inline_code(row['mitre_technique_id'])}` — "
+        f"{_single_line(row['mitre_technique_name'])} "
+        f"(*{_single_line(row['mitre_tactic'])}*)"
     )
     st.info(f"**Analyst Summary:** {row['summary']}")
     st.success(f"**Recommended Action:** {row['recommended_action']}")
     st.caption(f"Correlation: {row['correlation']}")
 with right:
-    st.markdown(f"**Source IP:** `{row['source_ip']}` ({row['country_code']}, synthetic)")
-    st.markdown(f"**Demo Abuse Score:** `{row['abuse_score']}/100`")
-    st.markdown(f"**Target Host:** `{row['destination_host']}` (`{row['user']}`)")
-    st.markdown(f"**Event Type:** `{row['event_type']}`")
+    st.markdown(
+        f"**Source IP:** `{_inline_code(row['source_ip'])}` "
+        f"({_single_line(row['country_code'])}, synthetic)"
+    )
+    st.markdown(f"**Demo Abuse Score:** `{_inline_code(row['abuse_score'])}/100`")
+    st.markdown(
+        f"**Target Host:** `{_inline_code(row['destination_host'])}` "
+        f"(`{_inline_code(row['user'])}`)"
+    )
+    st.markdown(f"**Event Type:** `{_inline_code(row['event_type'])}`")
 
-report_md = f"""# SOC Incident Report — `{row['event_id']}` (synthetic demo)
+report_md = f"""# SOC Incident Report — `{_inline_code(row['event_id'])}` (synthetic demo)
 
-- **Verdict:** {row['verdict']} | **Severity:** {row['severity']} | **Confidence:** {row['confidence_score']}%
-- **MITRE ATT&CK:** {row['mitre_technique_id']} — {row['mitre_technique_name']} ({row['mitre_tactic']})
-- **Source:** {row['source_ip']} ({row['country_code']}, demo abuse score {row['abuse_score']}/100)
-- **Target:** {row['destination_host']} / {row['user']}
+- **Verdict:** {_single_line(row['verdict'])} | **Severity:** {_single_line(row['severity'])} | **Confidence:** {_single_line(row['confidence_score'])}%
+- **MITRE ATT&CK:** {_single_line(row['mitre_technique_id'])} — {_single_line(row['mitre_technique_name'])} ({_single_line(row['mitre_tactic'])})
+- **Source:** {_single_line(row['source_ip'])} ({_single_line(row['country_code'])}, demo abuse score {_single_line(row['abuse_score'])}/100)
+- **Target:** {_single_line(row['destination_host'])} / {_single_line(row['user'])}
 
 ## Summary
 {row['summary']}
@@ -125,6 +165,6 @@ report_md = f"""# SOC Incident Report — `{row['event_id']}` (synthetic demo)
 st.download_button(
     label="📥 Download Incident Report (Markdown)",
     data=report_md,
-    file_name=f"demo_incident_report_{selected_id}.md",
+    file_name=f"demo_incident_report_{_safe_filename_part(selected_id)}.md",
     mime="text/markdown",
 )

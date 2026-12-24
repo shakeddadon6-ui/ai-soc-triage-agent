@@ -13,8 +13,11 @@ testable source of truth. Pure standard library, offline.
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable, Mapping
 from typing import Any
+
+POSITIVE_VERDICTS = frozenset({"True Positive", "Suspicious"})
 
 SCENARIOS: dict[str, dict[str, Any]] = {
     "credential-stuffing-to-ransomware": {
@@ -170,8 +173,10 @@ def _verdict_of(prediction: Any) -> str:
     if isinstance(prediction, str):
         return prediction
     if isinstance(prediction, Mapping):
-        return str(prediction.get("verdict", ""))
-    return str(getattr(prediction, "verdict", ""))
+        raw = prediction.get("verdict")
+        return "" if raw is None else str(raw)
+    raw = getattr(prediction, "verdict", None)
+    return "" if raw is None else str(raw)
 
 
 def simulate(
@@ -180,18 +185,19 @@ def simulate(
 ) -> dict[str, Any]:
     """Run one scenario through ``triage`` and report detection coverage.
 
-    ``triage`` receives each step dict (with ``log`` and ``abuse_score``) and
-    returns a verdict string or an object/dict with a ``verdict``.
+    ``triage`` receives a copy of each step dict (with ``log`` and
+    ``abuse_score``) and returns a verdict string or an object/dict with a
+    ``verdict``.
     """
-    if scenario_id not in SCENARIOS:
+    if not isinstance(scenario_id, str) or scenario_id not in SCENARIOS:
         raise ValueError(
             f"unknown scenario {scenario_id!r}; known: {sorted(SCENARIOS)}"
         )
     scenario = SCENARIOS[scenario_id]
-    steps = []
+    steps: list[dict[str, Any]] = []
     for step in scenario["steps"]:
-        verdict = _verdict_of(triage(step))
-        detected = verdict in ("True Positive", "Suspicious")
+        verdict = _verdict_of(triage(copy.deepcopy(step)))
+        detected = verdict in POSITIVE_VERDICTS
         steps.append(
             {
                 "name": step["name"],

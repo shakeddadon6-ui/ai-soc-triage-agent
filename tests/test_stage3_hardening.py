@@ -172,7 +172,7 @@ class WindowsCollectorValidationTests(unittest.TestCase):
         ])
         with mock.patch(
             "src.windows_collector.subprocess.run",
-            return_value=SimpleNamespace(stdout=fake_stdout),
+            return_value=SimpleNamespace(returncode=0, stdout=fake_stdout, stderr=""),
         ) as run:
             logs = collect_windows_events(max_events=2)
 

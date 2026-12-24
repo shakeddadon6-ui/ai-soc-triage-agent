@@ -13,7 +13,7 @@ import os
 
 from src.models import RawSecurityLog, ThreatIntelReport, TriageResult
 
-_SEVERITY_ORDER = ["Low", "Medium", "High", "Critical"]
+_SEVERITY_ORDER = ("Low", "Medium", "High", "Critical")
 
 
 def is_demo_mode() -> bool:
@@ -23,7 +23,7 @@ def is_demo_mode() -> bool:
         return True
     if flag in ("0", "false", "no", "off"):
         return False
-    return not os.getenv("GEMINI_API_KEY")
+    return not os.getenv("GEMINI_API_KEY", "").strip()
 
 
 def _escalate(severity: str) -> str:

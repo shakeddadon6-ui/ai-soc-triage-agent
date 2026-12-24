@@ -28,6 +28,7 @@ import fnmatch
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -46,6 +47,10 @@ REQUIRED_RULE_FIELDS = (
     "level",
     "tags",
 )
+_NUMERIC_MODIFIERS = ("gt", "gte", "lt", "lte")
+_SUPPORTED_MODIFIERS = frozenset(
+    {"contains", "startswith", "endswith", "all", "exists", *_NUMERIC_MODIFIERS}
+)
 
 
 class DetectionPackError(Exception):
@@ -55,12 +60,12 @@ class DetectionPackError(Exception):
 # --------------------------------------------------------------------------
 # Loading / validation
 # --------------------------------------------------------------------------
-def load_rules(sigma_dir: Path = SIGMA_DIR) -> list[dict]:
-    rules = []
+def load_rules(sigma_dir: Path = SIGMA_DIR) -> list[dict[str, Any]]:
+    rules: list[dict[str, Any]] = []
     for path in sorted(Path(sigma_dir).glob("*.yml")):
         try:
-            rule = yaml.safe_load(path.read_text(encoding="utf-8"))
-        except yaml.YAMLError as exc:
+            rule = yaml.safe_load(path.read_text(encoding="utf-8-sig"))
+        except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
             raise DetectionPackError(f"{path.name}: invalid YAML: {exc}") from exc
         if not isinstance(rule, dict):
             raise DetectionPackError(f"{path.name}: rule must be a YAML mapping")
@@ -71,34 +76,53 @@ def load_rules(sigma_dir: Path = SIGMA_DIR) -> list[dict]:
     return rules
 
 
-def validate_rule(rule: dict) -> None:
+def validate_rule(rule: dict[str, Any]) -> None:
     name = rule.get("_stem", rule.get("title", "<unnamed>"))
     for field_name in REQUIRED_RULE_FIELDS:
         if not rule.get(field_name):
             raise DetectionPackError(f"{name}: missing required field {field_name!r}")
     detection = rule["detection"]
-    if not isinstance(detection, dict) or "condition" not in detection:
+    if not isinstance(detection, dict) or not str(detection.get("condition") or "").strip():
         raise DetectionPackError(f"{name}: detection.condition is required")
     selections = [k for k in detection if k != "condition"]
     if not selections:
         raise DetectionPackError(f"{name}: detection needs at least one selection")
+    for sel_name in selections:
+        if not isinstance(detection[sel_name], dict):
+            raise DetectionPackError(
+                f"{name}: selection {sel_name!r} must be a mapping"
+            )
     tags = rule["tags"]
+    if not isinstance(tags, list):
+        raise DetectionPackError(f"{name}: tags must be a list")
     if not any(str(t).startswith("attack.t") for t in tags):
-        raise DetectionPackError(f"{name}: tags must include a MITRE technique (attack.tXXXX)")
+        raise DetectionPackError(
+            f"{name}: tags must include a MITRE technique (attack.tXXXX)"
+        )
     if not isinstance(rule["falsepositives"], list) or not rule["falsepositives"]:
         raise DetectionPackError(f"{name}: falsepositives must be a non-empty list")
 
 
-def load_test_cases(tests_dir: Path = TESTS_DIR) -> dict[str, dict]:
-    cases: dict[str, dict] = {}
+def load_test_cases(tests_dir: Path = TESTS_DIR) -> dict[str, dict[str, Any]]:
+    cases: dict[str, dict[str, Any]] = {}
     for path in sorted(Path(tests_dir).glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise DetectionPackError(f"{path.name}: invalid JSON: {exc}") from exc
+        if not isinstance(data, dict):
+            raise DetectionPackError(f"{path.name}: test file must be a JSON object")
         stem = data.get("rule") or path.stem
         if stem != path.stem:
             raise DetectionPackError(f"{path.name}: 'rule' must match the file name")
         for label in ("attack", "benign"):
-            if not isinstance(data.get(label), list) or not data[label]:
+            events = data.get(label)
+            if not isinstance(events, list) or not events:
                 raise DetectionPackError(f"{path.name}: {label!r} needs >= 1 event")
+            if not all(isinstance(event, dict) for event in events):
+                raise DetectionPackError(
+                    f"{path.name}: every {label!r} entry must be a JSON object"
+                )
         cases[stem] = data
     return cases
 
@@ -106,13 +130,15 @@ def load_test_cases(tests_dir: Path = TESTS_DIR) -> dict[str, dict]:
 # --------------------------------------------------------------------------
 # Sigma subset evaluation
 # --------------------------------------------------------------------------
-def _match_value(actual, expected, modifiers: list[str]) -> bool:
+def _match_value(actual: Any, expected: Any, modifiers: list[str]) -> bool:
     if "exists" in modifiers:
         return (actual is not None) is bool(expected)
     if actual is None:
         return False
-    for mod in ("gt", "gte", "lt", "lte"):
+    for mod in _NUMERIC_MODIFIERS:
         if mod in modifiers:
+            if isinstance(actual, bool) or isinstance(expected, bool):
+                return False
             try:
                 left, right = float(actual), float(expected)
             except (TypeError, ValueError):
@@ -135,14 +161,25 @@ def _match_value(actual, expected, modifiers: list[str]) -> bool:
     return actual_s == expected_s
 
 
-def _match_selection(selection: dict, event: dict) -> bool:
+def _match_selection(selection: dict[str, Any], event: dict[str, Any]) -> bool:
     if not isinstance(selection, dict):
         raise DetectionPackError(f"selection must be a mapping, got {type(selection)}")
+    if not isinstance(event, dict):
+        raise DetectionPackError(f"event must be a mapping, got {type(event)}")
     for field_expr, expected in selection.items():
         parts = str(field_expr).split("|")
         field_name, modifiers = parts[0], [p.lower() for p in parts[1:]]
+        unknown_mods = [m for m in modifiers if m not in _SUPPORTED_MODIFIERS]
+        if unknown_mods:
+            raise DetectionPackError(
+                f"unsupported Sigma modifier(s) in {field_expr!r}: {unknown_mods}"
+            )
         actual = event.get(field_name)
         values = expected if isinstance(expected, list) else [expected]
+        if not values:
+            raise DetectionPackError(
+                f"selection field {field_expr!r} has an empty value list"
+            )
         if "all" in modifiers:
             if not all(_match_value(actual, v, modifiers) for v in values):
                 return False
@@ -207,12 +244,17 @@ class _ConditionParser:
             if self._next() != ")":
                 raise DetectionPackError(f"missing ')' in condition: {self.condition!r}")
             return value
-        if lowered in ("1", "all") and (self.tokens[self.pos + 1 : self.pos + 2] or [""])[0].lower() == "of":
+        if (
+            lowered in ("1", "all")
+            and (self.tokens[self.pos + 1 : self.pos + 2] or [""])[0].lower() == "of"
+        ):
             quantifier = lowered
             self._next()  # 1 / all
             self._next()  # of
             pattern = self._next()
-            matched = [v for k, v in self.results.items() if fnmatch.fnmatchcase(k, pattern)]
+            matched = [
+                v for k, v in self.results.items() if fnmatch.fnmatchcase(k, pattern)
+            ]
             if not matched:
                 raise DetectionPackError(
                     f"condition pattern {pattern!r} matches no selection"
@@ -224,7 +266,7 @@ class _ConditionParser:
         return self.results[name]
 
 
-def evaluate_rule(rule: dict, event: dict) -> bool:
+def evaluate_rule(rule: dict[str, Any], event: dict[str, Any]) -> bool:
     """True if the Sigma rule fires on this (flat) event dict."""
     detection = rule["detection"]
     results = {
@@ -240,7 +282,7 @@ def evaluate_rule(rule: dict, event: dict) -> bool:
 # --------------------------------------------------------------------------
 def evaluate_pack(
     sigma_dir: Path = SIGMA_DIR, tests_dir: Path = TESTS_DIR
-) -> dict:
+) -> dict[str, Any]:
     """Run every rule over its labeled attack/benign events.
 
     Returns a report dict with per-rule TP/FP/FN/TN and totals including
@@ -248,8 +290,8 @@ def evaluate_pack(
     """
     rules = load_rules(sigma_dir)
     cases = load_test_cases(tests_dir)
-    per_rule = []
-    totals = {"tp": 0, "fp": 0, "fn": 0, "tn": 0}
+    per_rule: list[dict[str, Any]] = []
+    totals: dict[str, Any] = {"tp": 0, "fp": 0, "fn": 0, "tn": 0}
     for rule in rules:
         stem = rule["_stem"]
         if stem not in cases:
@@ -279,12 +321,12 @@ def evaluate_pack(
         raise DetectionPackError(f"test data without a rule: {orphan_cases}")
     tp, fp, fn, tn = totals["tp"], totals["fp"], totals["fn"], totals["tn"]
     totals["precision"] = tp / (tp + fp) if (tp + fp) else 1.0
-    totals["recall"] = tp / (tp + fn) if (tp + fn) else 1.0
+    totals["recall"] = tp / (tp + fn) if (tp + fn) else 0.0
     totals["false_positive_rate"] = fp / (fp + tn) if (fp + tn) else 0.0
     return {"rules": per_rule, "totals": totals, "rule_count": len(rules)}
 
 
-def format_report(report: dict) -> str:
+def format_report(report: dict[str, Any]) -> str:
     lines = [
         f"Detection pack: {report['rule_count']} Sigma rules",
         f"{'rule':<52} {'TP':>3} {'FP':>3} {'FN':>3} {'TN':>3}",

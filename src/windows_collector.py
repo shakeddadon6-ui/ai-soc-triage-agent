@@ -193,6 +193,10 @@ def extract_source_ip(message: str) -> str:
 
 
 ACCOUNT_LABEL_REGEX = re.compile(r"Account Name\s*:\s*(\S+)", re.IGNORECASE)
+TARGET_SECTION_REGEX = re.compile(
+    r"(?:Account For Which Logon Failed|New Logon)\s*:?\s*.{0,300}?Account Name\s*:\s*(\S+)",
+    re.IGNORECASE | re.DOTALL,
+)
 ACCOUNT_SENTINELS = frozenset({"-", "n/a", "account", "domain", "logon"})
 
 
@@ -220,9 +224,16 @@ def extract_event_user(message: str) -> str:
     return means unknown: a localized Windows message is not matched at all,
     and the collector no longer borrows its own identity to fill the gap.
     """
+    text = message or ""
+    target = TARGET_SECTION_REGEX.search(text)
+    if target:
+        # The target section is the account the event is about. If it is blank or
+        # a sentinel, the account is unknown: falling back to the Subject block
+        # would blame the host or SYSTEM for someone else's failed logon.
+        return _clean_account(target.group(1))
     accounts = [
         _clean_account(match.group(1))
-        for match in ACCOUNT_LABEL_REGEX.finditer(message or "")
+        for match in ACCOUNT_LABEL_REGEX.finditer(text)
     ]
     for account in reversed(accounts):
         if account:
@@ -327,9 +338,13 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
         if not isinstance(item, dict):
             logger.warning("Skipping a non-object event in the PowerShell payload: %s", str(item)[:200])
             continue
-        msg = str(item.get("Message") or "No message details")[:500]
-        source_ip = extract_source_ip(msg)
-        event_user = extract_event_user(msg)
+        full_message = str(item.get("Message") or "No message details")
+        msg = full_message[:500]
+        # The account and the address are read from the whole message: on a
+        # verbose event the fields that matter sit well past the 500 characters
+        # kept for the record.
+        source_ip = extract_source_ip(full_message)
+        event_user = extract_event_user(full_message)
 
         event_code = item.get("Id")
         if event_code is None:

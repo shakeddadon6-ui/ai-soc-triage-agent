@@ -130,6 +130,15 @@ class EventAttributionTests(unittest.TestCase):
         self.assertEqual(windows_collector.extract_event_user("Account Name: n/a"), "")
         self.assertEqual(windows_collector.extract_event_user("Account Name: -"), "")
 
+    def test_a_blank_target_does_not_fall_back_to_the_subject(self):
+        """If the target account is "-", the actor is unknown - not the subject."""
+        message = (
+            "An account failed to log on. Subject: Account Name: DC01$ Account Domain: CORP "
+            "Account For Which Logon Failed: Security ID: S-1-0-0 "
+            "Account Name: - Account Domain: CORP Failure Reason: Unknown user name"
+        )
+        self.assertEqual(windows_collector.extract_event_user(message), "")
+
     def test_it_returns_empty_when_no_account_is_named(self):
         self.assertEqual(windows_collector.extract_event_user("Service started"), "")
         self.assertEqual(windows_collector.extract_event_user(""), "")

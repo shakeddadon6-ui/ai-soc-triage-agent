@@ -174,6 +174,31 @@ class WindowsCollectorValidationTests(unittest.TestCase):
         self.assertEqual(logs[0].user, "alice")
         self.assertEqual(logs[0].source_ip, "198.51.100.25")
 
+    def test_the_account_is_read_from_the_whole_message_not_the_stored_slice(self):
+        """The 500 characters kept for the record must not cut the target block off."""
+        padding = "x" * 600
+        payload = json.dumps([
+            {
+                "Id": 4625,
+                "RecordId": 9,
+                "LogName": "Security",
+                "ProviderName": "MS",
+                "TimeCreated": "2026-12-20T10:00:00Z",
+                "Message": f"{padding} Account For Which Logon Failed: "
+                           f"Account Name: alice Source Network Address: 198.51.100.25",
+            }
+        ])
+        with mock.patch(
+            "src.windows_collector._resolve_powershell", return_value="powershell"
+        ), mock.patch(
+            "src.windows_collector._run_powershell",
+            return_value=(0, payload, "", False),
+        ):
+            logs = collect_windows_events(max_events=1)
+        self.assertEqual(logs[0].user, "alice")
+        self.assertEqual(logs[0].source_ip, "198.51.100.25")
+        self.assertLessEqual(len(logs[0].raw_message), 500)
+
     def test_collect_windows_events_normal_flow_mocked(self):
         fake_stdout = json.dumps([
             {

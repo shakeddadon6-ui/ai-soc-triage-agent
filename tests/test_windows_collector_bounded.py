@@ -92,6 +92,26 @@ class BoundedPowerShellRunnerTests(unittest.TestCase):
             windows_collector._run_powershell(["/nonexistent/powershell-binary"], timeout=5)
 
 
+class EventAttributionTests(unittest.TestCase):
+    """An unparsed event must stay unknown instead of borrowing the collector's identity."""
+
+    def test_it_reads_the_account_a_security_event_names(self):
+        message = "Logon failure. Account Name: alice Subject: Security ID: S-1-5-18"
+        self.assertEqual(windows_collector.extract_event_user(message), "alice")
+
+    def test_it_reads_the_target_account_name_too(self):
+        message = "Target Account Name: svc-backup Target Domain: CORP"
+        self.assertEqual(windows_collector.extract_event_user(message), "svc-backup")
+
+    def test_it_returns_empty_when_no_account_is_named(self):
+        self.assertEqual(windows_collector.extract_event_user("Service started"), "")
+        self.assertEqual(windows_collector.extract_event_user(""), "")
+
+    def test_it_does_not_fall_back_to_the_collectors_own_account(self):
+        with mock.patch.object(windows_collector.os, "environ", {"USERNAME": "collector"}):
+            self.assertEqual(windows_collector.extract_event_user("No account here"), "")
+
+
 class ResolvePowerShellTests(unittest.TestCase):
     """Resolution must never hand back a bare name that the OS resolves by CWD."""
 

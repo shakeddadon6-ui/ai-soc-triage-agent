@@ -175,17 +175,47 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
 
 
 def extract_source_ip(message: str) -> str:
-    """Return the first valid IPv4 address in message, else '127.0.0.1'.
+    """Return the first valid IPv4 address in message, or "" when there is none.
 
     Rejects invalid octets (e.g. 999.999.999.999), version-like tokens
     (e.g. v1.2.3.4, 10.0.19045.4123), and avoids slicing substrings from
     longer dotted sequences (e.g. 1.2.3.4.5).
+
+    An empty string means "no source address in this event". It used to return
+    127.0.0.1, which reads as loopback traffic to every consumer and hides the
+    fact that nothing was found.
     """
     for match in IP_REGEX.finditer(message or ""):
         candidate = match.group(0)
         if parse_ip(candidate) is not None:
             return candidate
-    return "127.0.0.1"
+    return ""
+
+
+ACCOUNT_REGEX = re.compile(
+    r"(?:Account Name|Target Account Name|New Logon\s*:?[^\n]*?Account Name)"
+    r"\s*:\s*([^\s,;]+)",
+    re.IGNORECASE,
+)
+
+
+def extract_event_user(message: str) -> str:
+    """Return the account a Windows event names, or "" when the message has none.
+
+    Security events name the account they are about ("Account Name: alice").
+    The collector used to stamp every event with the account that ran it, which
+    invents an actor: a logon failure for another user was reported as the
+    collector's own user. An unparsed message now stays empty (unknown) instead
+    of borrowing the collector's identity. Localized Windows messages are not
+    matched, which is why the fallback is "unknown" rather than a guess.
+    """
+    match = ACCOUNT_REGEX.search(message or "")
+    if not match:
+        return ""
+    account = match.group(1).strip().strip(".")
+    if not account or account in {"-", "N/A"}:
+        return ""
+    return account
 
 
 def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
@@ -279,7 +309,6 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
         return []
 
     hostname = socket.gethostname()
-    current_user = os.getenv("USERNAME", "local_user")
     logs: list[RawSecurityLog] = []
 
     for index, item in enumerate(parsed):
@@ -288,6 +317,7 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
             continue
         msg = str(item.get("Message") or "No message details")[:500]
         source_ip = extract_source_ip(msg)
+        event_user = extract_event_user(msg)
 
         event_code = item.get("Id")
         if event_code is None:
@@ -305,7 +335,7 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
                 or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 source_ip=source_ip,
                 destination_host=hostname,
-                user=current_user,
+                user=event_user,
                 event_type=f"WIN_EVENT_{event_code} ({provider})",
                 raw_message=msg,
                 failed_attempts=1 if event_code in (4625, 4771, 4776) else 0,

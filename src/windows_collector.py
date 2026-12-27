@@ -99,7 +99,16 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
     if not raw_output:
         return []
 
-    parsed = json.loads(raw_output)
+try:
+        parsed = json.loads(raw_output)
+    except json.JSONDecodeError as exc:
+        logger.error(
+            "PowerShell event output was not valid JSON (rc=%s): %s; stdout[:200]=%r",
+            completed.returncode,
+            exc,
+            raw_output[:200],
+        )
+        raise RuntimeError("PowerShell event output was not valid JSON") from exc
     if not parsed:
         return []
     if isinstance(parsed, dict):

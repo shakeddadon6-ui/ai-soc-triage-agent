@@ -122,6 +122,13 @@ class WindowsCollectorParseTests(unittest.TestCase):
         ids = [log["event_id"] for log in logs]
         self.assertEqual(len(set(ids)), 5)
 
+    def test_a_falsy_non_list_root_raises(self):
+        """0, false and "" are JSON roots that are neither a list nor an object."""
+        for payload in ("0", "false", '""'):
+            with self.subTest(payload=payload):
+                with self.assertRaises(RuntimeError):
+                    self._run(_Completed(stdout=payload))
+
 
 if __name__ == "__main__":
     unittest.main()

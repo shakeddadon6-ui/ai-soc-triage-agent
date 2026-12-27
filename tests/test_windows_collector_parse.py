@@ -78,6 +78,50 @@ class WindowsCollectorParseTests(unittest.TestCase):
         self.assertEqual(logs, [])
         self.assertFalse(log_error.called)
 
+    def test_nonzero_exit_with_empty_stdout_raises(self):
+        """A failed run with nothing on stdout is a broken collector, not an empty log."""
+        with self.assertRaises(RuntimeError) as caught:
+            self._run(_Completed(stdout="", returncode=1, stderr="access denied"))
+        self.assertIn("exit code 1", str(caught.exception))
+
+    def test_the_json_error_names_the_return_code(self):
+        with self.assertRaises(RuntimeError) as caught:
+            self._run(_Completed(stdout="not json", returncode=2))
+        self.assertIn("rc=2", str(caught.exception))
+
+    def test_a_timeout_raises_a_clear_error(self):
+        with mock.patch.object(windows_collector, "_resolve_powershell", return_value="powershell"), \
+                mock.patch.object(windows_collector.subprocess, "run",
+                                  side_effect=windows_collector.subprocess.TimeoutExpired("powershell", 20)):
+            with self.assertRaises(RuntimeError) as caught:
+                windows_collector.collect_windows_events(1)
+        self.assertIn("timed out", str(caught.exception))
+
+    def test_a_missing_powershell_binary_raises_a_clear_error(self):
+        with mock.patch.object(windows_collector, "_resolve_powershell", return_value="powershell"), \
+                mock.patch.object(windows_collector.subprocess, "run",
+                                  side_effect=FileNotFoundError("powershell")):
+            with self.assertRaises(RuntimeError) as caught:
+                windows_collector.collect_windows_events(1)
+        self.assertIn("not found", str(caught.exception))
+
+    def test_a_json_root_that_is_not_a_list_raises(self):
+        with self.assertRaises(RuntimeError):
+            self._run(_Completed(stdout='"just a string"'))
+
+    def test_a_non_object_event_is_skipped_with_a_warning(self):
+        payload = json.dumps([None, {"Id": 4624, "RecordId": 7, "LogName": "Security", "ProviderName": "MS"}])
+        with mock.patch.object(windows_collector.logger, "warning") as log_warning:
+            logs = self._run(_Completed(stdout=payload))
+        self.assertEqual(len(logs), 1)
+        self.assertTrue(log_warning.called)
+
+    def test_invented_record_ids_do_not_collide(self):
+        events = [{"Id": 4625, "LogName": "Security", "ProviderName": "MS"} for _ in range(5)]
+        logs = self._run(_Completed(stdout=json.dumps(events)))
+        ids = [log["event_id"] for log in logs]
+        self.assertEqual(len(set(ids)), 5)
+
 
 if __name__ == "__main__":
     unittest.main()

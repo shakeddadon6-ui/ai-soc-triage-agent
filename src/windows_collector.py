@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 
 IP_REGEX = re.compile(r"(?<![\d.A-Za-z])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 MAX_EVENTS_LIMIT = 500
+MAX_OUTPUT_CHARS = 2_000_000
 
 
 def _validate_max_events(max_events: int) -> int:
@@ -77,16 +78,23 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
     }} | ConvertTo-Json -Depth 3
     """
 
-    completed = subprocess.run(  # noqa: S603 - count is a validated int (1..500), shell=False
-        [powershell_bin, "-NoProfile", "-Command", ps_script],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=20,
-        shell=False,
-        check=False,
-    )
+    try:
+        completed = subprocess.run(  # noqa: S603 - count is a validated int (1..500), shell=False
+            [powershell_bin, "-NoProfile", "-Command", ps_script],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=20,
+            shell=False,
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        logger.error("PowerShell event collection timed out after 20s")
+        raise RuntimeError("PowerShell event collection timed out after 20s") from exc
+    except FileNotFoundError as exc:
+        logger.error("PowerShell binary not found: %s", powershell_bin)
+        raise RuntimeError(f"PowerShell binary not found: {powershell_bin}") from exc
 
     if completed.returncode != 0:
         logger.warning(
@@ -97,7 +105,17 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
 
     raw_output = completed.stdout.strip()
     if not raw_output:
+        if completed.returncode != 0:
+            raise RuntimeError(
+                f"PowerShell event collection failed with exit code {completed.returncode}"
+            )
         return []
+
+    if len(raw_output) > MAX_OUTPUT_CHARS:
+        raise RuntimeError(
+            f"PowerShell event output was {len(raw_output)} characters, "
+            f"above the {MAX_OUTPUT_CHARS} limit"
+        )
 
     try:
         parsed = json.loads(raw_output)
@@ -108,17 +126,26 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
             exc,
             raw_output[:200],
         )
-        raise RuntimeError("PowerShell event output was not valid JSON") from exc
+        raise RuntimeError(
+            f"PowerShell event output was not valid JSON (rc={completed.returncode})"
+        ) from exc
     if not parsed:
         return []
     if isinstance(parsed, dict):
         parsed = [parsed]
+    if not isinstance(parsed, list):
+        raise RuntimeError(
+            f"PowerShell event output was not a JSON list but {type(parsed).__name__}"
+        )
 
     hostname = socket.gethostname()
     current_user = os.getenv("USERNAME", "local_user")
     logs: list[RawSecurityLog] = []
 
-    for item in parsed:
+    for index, item in enumerate(parsed):
+        if not isinstance(item, dict):
+            logger.warning("Skipping a non-object event in the PowerShell payload: %r", item)
+            continue
         msg = str(item.get("Message") or "No message details")[:500]
         source_ip = extract_source_ip(msg)
 
@@ -127,7 +154,7 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
             event_code = 0
         record_id = item.get("RecordId")
         if record_id is None:
-            record_id = int(datetime.now(UTC).timestamp())
+            record_id = int(datetime.now(UTC).timestamp()) * 1000 + index
         log_name = str(item.get("LogName") or "Windows")
         provider = str(item.get("ProviderName") or "WinEvent")
 

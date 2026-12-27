@@ -92,6 +92,73 @@ class BoundedPowerShellRunnerTests(unittest.TestCase):
             windows_collector._run_powershell(["/nonexistent/powershell-binary"], timeout=5)
 
 
+class EventAttributionTests(unittest.TestCase):
+    """The actor comes from the event's own named fields, never from the message text."""
+
+    def test_the_target_user_name_is_the_actor(self):
+        item = {"TargetUserName": "alice", "SubjectUserName": "DC01$"}
+        self.assertEqual(windows_collector.event_account(item), "alice")
+
+    def test_a_blank_target_does_not_fall_back_to_the_subject(self):
+        """TargetUserName "-" means an unknown target; the subject is who acted."""
+        item = {"TargetUserName": "-", "SubjectUserName": "DC01$"}
+        self.assertEqual(windows_collector.event_account(item), "")
+
+    def test_the_subject_is_used_only_when_the_event_has_no_target_field(self):
+        # PowerShell writes a JSON null when the event has no target field at all,
+        # and "" when it has the field but the node is empty.
+        self.assertEqual(windows_collector.event_account({"SubjectUserName": "bob"}), "bob")
+        self.assertEqual(
+            windows_collector.event_account({"TargetUserName": None, "SubjectUserName": "bob"}),
+            "bob",
+        )
+        self.assertEqual(windows_collector.event_account({}), "")
+
+    def test_an_empty_target_field_blocks_the_subject_fallback(self):
+        self.assertEqual(
+            windows_collector.event_account({"TargetUserName": "", "SubjectUserName": "DC01$"}),
+            "",
+        )
+
+    def test_a_lowercase_sentinel_is_rejected(self):
+        self.assertEqual(windows_collector.event_account({"TargetUserName": "n/a"}), "")
+        self.assertEqual(windows_collector.event_account({"TargetUserName": " - "}), "")
+
+    def test_the_message_text_is_not_parsed_for_an_account(self):
+        """A localized message cannot be parsed reliably, so it is not parsed at all."""
+        item = {"Message": "An account failed to log on. Account Name: alice"}
+        self.assertEqual(windows_collector.event_account(item), "")
+
+    def test_the_event_address_wins_over_the_message(self):
+        item = {"IpAddress": "198.51.100.25"}
+        self.assertEqual(
+            windows_collector.event_source_ip(item, "noise 10.0.0.9"), "198.51.100.25"
+        )
+
+    def test_a_sentinel_address_is_unknown_and_does_not_borrow_from_the_message(self):
+        """Windows writes "-" when it recorded no address; scanning the text would guess."""
+        self.assertEqual(
+            windows_collector.event_source_ip({"IpAddress": "-"}, "client 203.0.113.9"), ""
+        )
+
+    def test_an_invalid_address_is_unknown(self):
+        self.assertEqual(
+            windows_collector.event_source_ip(
+                {"IpAddress": "999.999.999.999"}, "client 203.0.113.9"
+            ),
+            "",
+        )
+
+    def test_a_missing_address_field_falls_back_to_the_message(self):
+        self.assertEqual(
+            windows_collector.event_source_ip({"IpAddress": None}, "client 203.0.113.9"),
+            "203.0.113.9",
+        )
+        self.assertEqual(
+            windows_collector.event_source_ip({}, "client 203.0.113.9"), "203.0.113.9"
+        )
+
+
 class ResolvePowerShellTests(unittest.TestCase):
     """Resolution must never hand back a bare name that the OS resolves by CWD."""
 

@@ -131,17 +131,18 @@ class TriagePromptHardeningTests(unittest.TestCase):
 
 class WindowsCollectorValidationTests(unittest.TestCase):
     def test_extract_source_ip_rejects_invalid_and_version_candidates(self):
-        self.assertEqual(extract_source_ip("Bad IP 999.999.999.999"), "127.0.0.1")
-        self.assertEqual(extract_source_ip("OS build 10.0.19045.4123"), "127.0.0.1")
-        self.assertEqual(extract_source_ip("Agent v1.2.3.4 started"), "127.0.0.1")
-        self.assertEqual(extract_source_ip("Long seq 1.2.3.4.5"), "127.0.0.1")
-        self.assertEqual(extract_source_ip("Embedded 999.10.0.0.1"), "127.0.0.1")
+        # No address is "" (unknown); it is no longer reported as loopback.
+        self.assertEqual(extract_source_ip("Bad IP 999.999.999.999"), "")
+        self.assertEqual(extract_source_ip("OS build 10.0.19045.4123"), "")
+        self.assertEqual(extract_source_ip("Agent v1.2.3.4 started"), "")
+        self.assertEqual(extract_source_ip("Long seq 1.2.3.4.5"), "")
+        self.assertEqual(extract_source_ip("Embedded 999.10.0.0.1"), "")
         self.assertEqual(
             extract_source_ip("Invalid 999.999.999.999 then client 192.0.2.10"),
             "192.0.2.10",
         )
         self.assertEqual(extract_source_ip("src=203.0.113.9 port=443"), "203.0.113.9")
-        self.assertEqual(extract_source_ip("No address here"), "127.0.0.1")
+        self.assertEqual(extract_source_ip("No address here"), "")
 
     def test_collect_windows_events_rejects_bad_max_events_before_subprocess(self):
         bad_values = [True, False, 0, -5, MAX_EVENTS_LIMIT + 1, "5; calc", 3.5, None]
@@ -150,6 +151,57 @@ class WindowsCollectorValidationTests(unittest.TestCase):
                 with self.assertRaises(ValueError, msg=repr(value)):
                     collect_windows_events(max_events=value)
                 run.assert_not_called()
+
+    def test_an_event_that_names_an_account_reports_that_account(self):
+        payload = json.dumps([
+            {
+                "Id": 4625,
+                "RecordId": 7,
+                "LogName": "Security",
+                "ProviderName": "MS",
+                "TimeCreated": "2026-12-20T10:00:00Z",
+                "Message": "An account failed to log on. Account Name: alice "
+                           "Source Network Address: 198.51.100.25",
+                "TargetUserName": "alice",
+                "IpAddress": "198.51.100.25",
+            }
+        ])
+        with mock.patch(
+            "src.windows_collector._resolve_powershell", return_value="powershell"
+        ), mock.patch(
+            "src.windows_collector._run_powershell",
+            return_value=(0, payload, "", False),
+        ):
+            logs = collect_windows_events(max_events=1)
+        self.assertEqual(logs[0].user, "alice")
+        self.assertEqual(logs[0].source_ip, "198.51.100.25")
+
+    def test_the_account_survives_a_stored_message_truncated_to_500_characters(self):
+        """The actor comes from the event fields, so a truncated record still attributes it."""
+        padding = "x" * 600
+        payload = json.dumps([
+            {
+                "Id": 4625,
+                "RecordId": 9,
+                "LogName": "Security",
+                "ProviderName": "MS",
+                "TimeCreated": "2026-12-20T10:00:00Z",
+                "Message": f"{padding} Account For Which Logon Failed: "
+                           f"Account Name: alice Source Network Address: 198.51.100.25",
+                "TargetUserName": "alice",
+                "IpAddress": "198.51.100.25",
+            }
+        ])
+        with mock.patch(
+            "src.windows_collector._resolve_powershell", return_value="powershell"
+        ), mock.patch(
+            "src.windows_collector._run_powershell",
+            return_value=(0, payload, "", False),
+        ):
+            logs = collect_windows_events(max_events=1)
+        self.assertEqual(logs[0].user, "alice")
+        self.assertEqual(logs[0].source_ip, "198.51.100.25")
+        self.assertLessEqual(len(logs[0].raw_message), 500)
 
     def test_collect_windows_events_normal_flow_mocked(self):
         fake_stdout = json.dumps([
@@ -184,8 +236,11 @@ class WindowsCollectorValidationTests(unittest.TestCase):
         self.assertEqual(len(logs), 2)
         self.assertEqual(logs[0].source_ip, "198.51.100.25")
         self.assertEqual(logs[0].failed_attempts, 1)
-        self.assertEqual(logs[1].source_ip, "127.0.0.1")
+        self.assertEqual(logs[1].source_ip, "")
         self.assertEqual(logs[1].failed_attempts, 0)
+        # Neither message names an account, so neither may borrow the collector's.
+        self.assertEqual(logs[0].user, "")
+        self.assertEqual(logs[1].user, "")
 
 
 if __name__ == "__main__":

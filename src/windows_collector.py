@@ -175,17 +175,76 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
 
 
 def extract_source_ip(message: str) -> str:
-    """Return the first valid IPv4 address in message, else '127.0.0.1'.
+    """Return the first valid IPv4 address in message, or "" when there is none.
 
     Rejects invalid octets (e.g. 999.999.999.999), version-like tokens
     (e.g. v1.2.3.4, 10.0.19045.4123), and avoids slicing substrings from
     longer dotted sequences (e.g. 1.2.3.4.5).
+
+    An empty string means "no source address in this event". It used to return
+    127.0.0.1, which reads as loopback traffic to every consumer and hides the
+    fact that nothing was found.
     """
     for match in IP_REGEX.finditer(message or ""):
         candidate = match.group(0)
         if parse_ip(candidate) is not None:
             return candidate
-    return "127.0.0.1"
+    return ""
+
+
+ACCOUNT_SENTINELS = frozenset({"-", "n/a"})
+
+
+def _clean_account(raw: str) -> str:
+    """Return a usable account name, or "" for a sentinel or an empty field."""
+    account = raw.strip().strip(".,;")
+    if not account:
+        return ""
+    if account.lower() in ACCOUNT_SENTINELS:
+        return ""
+    return account
+
+
+def event_account(item: dict) -> str:
+    """Return the account the event is about, from the event's own named fields.
+
+    Get-WinEvent's XML names the accounts: TargetUserName is the account a logon
+    event is about, SubjectUserName is the account that performed the action.
+    Reading those names is exact and language-independent, unlike parsing the
+    message text, which is localized and whose Subject block comes first.
+
+    An event that has a target field but no usable name in it ("-" or blank) is
+    an unknown actor, not the subject: the subject is who acted, not who the
+    event is about, so it must not stand in for it.
+
+    Only EventData is read. A provider that stores its fields under UserData
+    instead leaves the account unknown, which is the honest outcome.
+    """
+    target = item.get("TargetUserName")
+    if target is not None:
+        # The event names a target: a blank or sentinel value is an unknown actor.
+        return _clean_account(str(target))
+    return _clean_account(str(item.get("SubjectUserName") or ""))
+
+
+def event_source_ip(item: dict, message: str) -> str:
+    """Return the event's own source address, falling back to the message text.
+
+    A null IpAddress means the event does not carry the field at all, so the
+    message is scanned. A "-" means Windows recorded that there is no address:
+    that is unknown, and scanning the text would only pick up whatever other
+    address the message happens to mention.
+    """
+    raw = item.get("IpAddress")
+    if raw is None:
+        return extract_source_ip(message)
+    text = str(raw).strip()
+    if text and parse_ip(text) is not None:
+        return text
+    return ""
+
+
+
 
 
 def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
@@ -204,6 +263,15 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
         $events = Get-WinEvent -FilterHashtable @{{LogName='System','Application'; Level=1,2,3}} -MaxEvents {count} -ErrorAction SilentlyContinue
     }}
     $events | ForEach-Object {{
+        $data = @{{}}
+        try {{
+            $xml = [xml]$_.ToXml()
+            $xml.Event.EventData.Data | ForEach-Object {{
+                if ($_.Name) {{ $data[$_.Name] = $_.'#text' }}
+            }}
+        }} catch {{
+            $data = @{{}}
+        }}
         [PSCustomObject]@{{
             Id = $_.Id
             RecordId = $_.RecordId
@@ -211,6 +279,9 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
             ProviderName = $_.ProviderName
             TimeCreated = $_.TimeCreated.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
             Message = ($_.Message -replace "\\s+", " ").Trim()
+            TargetUserName = if ($data.ContainsKey('TargetUserName')) {{ [string]$data['TargetUserName'] }} else {{ $null }}
+            SubjectUserName = if ($data.ContainsKey('SubjectUserName')) {{ [string]$data['SubjectUserName'] }} else {{ $null }}
+            IpAddress = if ($data.ContainsKey('IpAddress')) {{ [string]$data['IpAddress'] }} else {{ $null }}
         }}
     }} | ConvertTo-Json -Depth 3
     """
@@ -279,15 +350,19 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
         return []
 
     hostname = socket.gethostname()
-    current_user = os.getenv("USERNAME", "local_user")
     logs: list[RawSecurityLog] = []
 
     for index, item in enumerate(parsed):
         if not isinstance(item, dict):
             logger.warning("Skipping a non-object event in the PowerShell payload: %s", str(item)[:200])
             continue
-        msg = str(item.get("Message") or "No message details")[:500]
-        source_ip = extract_source_ip(msg)
+        full_message = str(item.get("Message") or "No message details")
+        msg = full_message[:500]
+        # The account and the address are read from the whole message: on a
+        # verbose event the fields that matter sit well past the 500 characters
+        # kept for the record.
+        source_ip = event_source_ip(item, full_message)
+        event_user = event_account(item)
 
         event_code = item.get("Id")
         if event_code is None:
@@ -305,7 +380,7 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
                 or datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
                 source_ip=source_ip,
                 destination_host=hostname,
-                user=current_user,
+                user=event_user,
                 event_type=f"WIN_EVENT_{event_code} ({provider})",
                 raw_message=msg,
                 failed_attempts=1 if event_code in (4625, 4771, 4776) else 0,

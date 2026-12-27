@@ -93,59 +93,60 @@ class BoundedPowerShellRunnerTests(unittest.TestCase):
 
 
 class EventAttributionTests(unittest.TestCase):
-    """An unparsed event must stay unknown instead of borrowing the collector's identity."""
+    """The actor comes from the event's own named fields, never from the message text."""
 
-    def test_it_reads_the_account_a_security_event_names(self):
-        message = "Logon failure. Account Name: alice Subject: Security ID: S-1-5-18"
-        self.assertEqual(windows_collector.extract_event_user(message), "alice")
+    def test_the_target_user_name_is_the_actor(self):
+        item = {"TargetUserName": "alice", "SubjectUserName": "DC01$"}
+        self.assertEqual(windows_collector.event_account(item), "alice")
 
-    def test_it_reads_the_target_account_name_too(self):
-        message = "Target Account Name: svc-backup Target Domain: CORP"
-        self.assertEqual(windows_collector.extract_event_user(message), "svc-backup")
+    def test_a_blank_target_does_not_fall_back_to_the_subject(self):
+        """TargetUserName "-" means an unknown target; the subject is who acted."""
+        item = {"TargetUserName": "-", "SubjectUserName": "DC01$"}
+        self.assertEqual(windows_collector.event_account(item), "")
 
-    def test_the_target_block_wins_over_the_subject_block(self):
-        """A real 4625 opens with Subject (often "-" or SYSTEM); the target is later."""
-        message = (
-            "An account failed to log on. Subject: Security ID: S-1-5-18 "
-            "Account Name: - Account Domain: NT AUTHORITY Logon ID: 0x3E7 "
-            "Account For Which Logon Failed: Security ID: S-1-0-0 "
-            "Account Name: alice Account Domain: CORP Failure Reason: Unknown user name"
-        )
-        self.assertEqual(windows_collector.extract_event_user(message), "alice")
-
-    def test_a_system_subject_does_not_become_the_actor(self):
-        message = (
-            "Logon. Subject: Account Name: DC01$ Account Domain: CORP "
-            "New Logon: Account Name: bob Account Domain: CORP"
-        )
-        self.assertEqual(windows_collector.extract_event_user(message), "bob")
-
-    def test_an_empty_flattened_field_is_not_read_as_a_label(self):
-        """PowerShell collapses whitespace, so an empty field runs into the next label."""
+    def test_the_subject_is_used_only_when_the_event_has_no_target_field(self):
+        # PowerShell writes a JSON null when the event has no target field at all,
+        # and "" when it has the field but the node is empty.
+        self.assertEqual(windows_collector.event_account({"SubjectUserName": "bob"}), "bob")
         self.assertEqual(
-            windows_collector.extract_event_user("Account Name: Account Domain: CORP"), ""
+            windows_collector.event_account({"TargetUserName": None, "SubjectUserName": "bob"}),
+            "bob",
+        )
+        self.assertEqual(windows_collector.event_account({}), "")
+
+    def test_an_empty_target_field_blocks_the_subject_fallback(self):
+        self.assertEqual(
+            windows_collector.event_account({"TargetUserName": "", "SubjectUserName": "DC01$"}),
+            "",
         )
 
     def test_a_lowercase_sentinel_is_rejected(self):
-        self.assertEqual(windows_collector.extract_event_user("Account Name: n/a"), "")
-        self.assertEqual(windows_collector.extract_event_user("Account Name: -"), "")
+        self.assertEqual(windows_collector.event_account({"TargetUserName": "n/a"}), "")
+        self.assertEqual(windows_collector.event_account({"TargetUserName": " - "}), "")
 
-    def test_a_blank_target_does_not_fall_back_to_the_subject(self):
-        """If the target account is "-", the actor is unknown - not the subject."""
-        message = (
-            "An account failed to log on. Subject: Account Name: DC01$ Account Domain: CORP "
-            "Account For Which Logon Failed: Security ID: S-1-0-0 "
-            "Account Name: - Account Domain: CORP Failure Reason: Unknown user name"
+    def test_the_message_text_is_not_parsed_for_an_account(self):
+        """A localized message cannot be parsed reliably, so it is not parsed at all."""
+        item = {"Message": "An account failed to log on. Account Name: alice"}
+        self.assertEqual(windows_collector.event_account(item), "")
+
+    def test_the_event_address_wins_over_the_message(self):
+        item = {"IpAddress": "198.51.100.25"}
+        self.assertEqual(
+            windows_collector.event_source_ip(item, "noise 10.0.0.9"), "198.51.100.25"
         )
-        self.assertEqual(windows_collector.extract_event_user(message), "")
 
-    def test_it_returns_empty_when_no_account_is_named(self):
-        self.assertEqual(windows_collector.extract_event_user("Service started"), "")
-        self.assertEqual(windows_collector.extract_event_user(""), "")
+    def test_a_sentinel_address_falls_back_to_the_message(self):
+        item = {"IpAddress": "-"}
+        self.assertEqual(
+            windows_collector.event_source_ip(item, "client 203.0.113.9"), "203.0.113.9"
+        )
 
-    def test_it_does_not_fall_back_to_the_collectors_own_account(self):
-        with mock.patch.object(windows_collector.os, "environ", {"USERNAME": "collector"}):
-            self.assertEqual(windows_collector.extract_event_user("No account here"), "")
+    def test_an_invalid_address_falls_back_to_the_message(self):
+        item = {"IpAddress": "999.999.999.999"}
+        self.assertEqual(
+            windows_collector.event_source_ip(item, "client 203.0.113.9"), "203.0.113.9"
+        )
+        self.assertEqual(windows_collector.event_source_ip({"IpAddress": "-"}, "none"), "")
 
 
 class ResolvePowerShellTests(unittest.TestCase):

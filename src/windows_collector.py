@@ -192,11 +192,6 @@ def extract_source_ip(message: str) -> str:
     return ""
 
 
-ACCOUNT_LABEL_REGEX = re.compile(r"Account Name\s*:\s*(\S+)", re.IGNORECASE)
-TARGET_SECTION_REGEX = re.compile(
-    r"(?:Account For Which Logon Failed|New Logon)\s*:?\s*.{0,300}?Account Name\s*:\s*(\S+)",
-    re.IGNORECASE | re.DOTALL,
-)
 ACCOUNT_SENTINELS = frozenset({"-", "n/a", "account", "domain", "logon"})
 
 
@@ -210,35 +205,37 @@ def _clean_account(raw: str) -> str:
     return account
 
 
-def extract_event_user(message: str) -> str:
-    """Return the account a Windows event names, or "" when the message has none.
+def event_account(item: dict) -> str:
+    """Return the account the event is about, from the event's own named fields.
 
-    Security events name the account they are about ("Account Name: alice").
-    The collector used to stamp every event with the account that ran it, which
-    invents an actor: a logon failure for another user was reported as the
-    collector's own user.
+    Get-WinEvent's XML names the accounts: TargetUserName is the account a logon
+    event is about, SubjectUserName is the account that performed the action.
+    Reading those names is exact and language-independent, unlike parsing the
+    message text, which is localized and whose Subject block comes first.
 
-    A 4624/4625 message opens with a Subject block (often "-" or SYSTEM) and
-    names the account the event is really about further down, so the last
-    labelled account wins rather than the first one Python finds. An empty
-    return means unknown: a localized Windows message is not matched at all,
-    and the collector no longer borrows its own identity to fill the gap.
+    An event that has a target field but no usable name in it ("-" or blank) is
+    an unknown actor, not the subject: the subject is who acted, not who the
+    event is about, so it must not stand in for it.
+
+    Only EventData is read. A provider that stores its fields under UserData
+    instead leaves the account unknown, which is the honest outcome.
     """
-    text = message or ""
-    target = TARGET_SECTION_REGEX.search(text)
-    if target:
-        # The target section is the account the event is about. If it is blank or
-        # a sentinel, the account is unknown: falling back to the Subject block
-        # would blame the host or SYSTEM for someone else's failed logon.
-        return _clean_account(target.group(1))
-    accounts = [
-        _clean_account(match.group(1))
-        for match in ACCOUNT_LABEL_REGEX.finditer(text)
-    ]
-    for account in reversed(accounts):
-        if account:
-            return account
-    return ""
+    target = item.get("TargetUserName")
+    if target is not None:
+        # The event names a target: a blank or sentinel value is an unknown actor.
+        return _clean_account(str(target))
+    return _clean_account(str(item.get("SubjectUserName") or ""))
+
+
+def event_source_ip(item: dict, message: str) -> str:
+    """Return the event's own source address, falling back to the message text."""
+    raw = str(item.get("IpAddress") or "").strip()
+    if raw and parse_ip(raw) is not None:
+        return raw
+    return extract_source_ip(message)
+
+
+
 
 
 def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
@@ -257,6 +254,15 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
         $events = Get-WinEvent -FilterHashtable @{{LogName='System','Application'; Level=1,2,3}} -MaxEvents {count} -ErrorAction SilentlyContinue
     }}
     $events | ForEach-Object {{
+        $data = @{{}}
+        try {{
+            $xml = [xml]$_.ToXml()
+            $xml.Event.EventData.Data | ForEach-Object {{
+                if ($_.Name) {{ $data[$_.Name] = $_.'#text' }}
+            }}
+        }} catch {{
+            $data = @{{}}
+        }}
         [PSCustomObject]@{{
             Id = $_.Id
             RecordId = $_.RecordId
@@ -264,6 +270,9 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
             ProviderName = $_.ProviderName
             TimeCreated = $_.TimeCreated.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
             Message = ($_.Message -replace "\\s+", " ").Trim()
+            TargetUserName = if ($data.ContainsKey('TargetUserName')) {{ [string]$data['TargetUserName'] }} else {{ $null }}
+            SubjectUserName = if ($data.ContainsKey('SubjectUserName')) {{ [string]$data['SubjectUserName'] }} else {{ $null }}
+            IpAddress = if ($data.ContainsKey('IpAddress')) {{ [string]$data['IpAddress'] }} else {{ $null }}
         }}
     }} | ConvertTo-Json -Depth 3
     """
@@ -343,8 +352,8 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
         # The account and the address are read from the whole message: on a
         # verbose event the fields that matter sit well past the 500 characters
         # kept for the record.
-        source_ip = extract_source_ip(full_message)
-        event_user = extract_event_user(full_message)
+        source_ip = event_source_ip(item, full_message)
+        event_user = event_account(item)
 
         event_code = item.get("Id")
         if event_code is None:

@@ -162,6 +162,8 @@ class WindowsCollectorValidationTests(unittest.TestCase):
                 "TimeCreated": "2026-12-20T10:00:00Z",
                 "Message": "An account failed to log on. Account Name: alice "
                            "Source Network Address: 198.51.100.25",
+                "TargetUserName": "alice",
+                "IpAddress": "198.51.100.25",
             }
         ])
         with mock.patch(
@@ -174,8 +176,8 @@ class WindowsCollectorValidationTests(unittest.TestCase):
         self.assertEqual(logs[0].user, "alice")
         self.assertEqual(logs[0].source_ip, "198.51.100.25")
 
-    def test_the_account_is_read_from_the_whole_message_not_the_stored_slice(self):
-        """The 500 characters kept for the record must not cut the target block off."""
+    def test_the_account_survives_a_stored_message_truncated_to_500_characters(self):
+        """The actor comes from the event fields, so a truncated record still attributes it."""
         padding = "x" * 600
         payload = json.dumps([
             {
@@ -186,6 +188,8 @@ class WindowsCollectorValidationTests(unittest.TestCase):
                 "TimeCreated": "2026-12-20T10:00:00Z",
                 "Message": f"{padding} Account For Which Logon Failed: "
                            f"Account Name: alice Source Network Address: 198.51.100.25",
+                "TargetUserName": "alice",
+                "IpAddress": "198.51.100.25",
             }
         ])
         with mock.patch(

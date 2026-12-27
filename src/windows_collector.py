@@ -106,8 +106,10 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
     raw_output = completed.stdout.strip()
     if not raw_output:
         if completed.returncode != 0:
+            detail = (completed.stderr or "").strip()[:300]
             raise RuntimeError(
                 f"PowerShell event collection failed with exit code {completed.returncode}"
+                + (f": {detail}" if detail else "")
             )
         return []
 
@@ -129,14 +131,14 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
         raise RuntimeError(
             f"PowerShell event output was not valid JSON (rc={completed.returncode})"
         ) from exc
-    if not parsed:
-        return []
     if isinstance(parsed, dict):
         parsed = [parsed]
     if not isinstance(parsed, list):
         raise RuntimeError(
             f"PowerShell event output was not a JSON list but {type(parsed).__name__}"
         )
+    if not parsed:
+        return []
 
     hostname = socket.gethostname()
     current_user = os.getenv("USERNAME", "local_user")
@@ -144,7 +146,7 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
 
     for index, item in enumerate(parsed):
         if not isinstance(item, dict):
-            logger.warning("Skipping a non-object event in the PowerShell payload: %r", item)
+            logger.warning("Skipping a non-object event in the PowerShell payload: %s", str(item)[:200])
             continue
         msg = str(item.get("Message") or "No message details")[:500]
         source_ip = extract_source_ip(msg)

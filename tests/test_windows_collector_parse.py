@@ -16,12 +16,20 @@ from src import windows_collector
 
 
 class _Completed:
-    """Stand-in for subprocess.CompletedProcess."""
+    """Stand-in for one run of the bounded PowerShell reader.
 
-    def __init__(self, stdout="", returncode=0, stderr=""):
+    ``windows_collector._run_powershell`` returns
+    ``(returncode, stdout, stderr, truncated)``.
+    """
+
+    def __init__(self, stdout="", returncode=0, stderr="", truncated=False):
         self.stdout = stdout
         self.returncode = returncode
         self.stderr = stderr
+        self.truncated = truncated
+
+    def as_tuple(self):
+        return (self.returncode, self.stdout, self.stderr, self.truncated)
 
 
 class WindowsCollectorParseTests(unittest.TestCase):
@@ -29,7 +37,8 @@ class WindowsCollectorParseTests(unittest.TestCase):
 
     def _run(self, completed):
         with mock.patch.object(windows_collector, "_resolve_powershell", return_value="powershell"), \
-                mock.patch.object(windows_collector.subprocess, "run", return_value=completed), \
+                mock.patch.object(windows_collector, "_run_powershell",
+                                  return_value=completed.as_tuple()), \
                 mock.patch.object(windows_collector, "RawSecurityLog", side_effect=lambda **kw: kw):
             return windows_collector.collect_windows_events(1)
 
@@ -91,7 +100,7 @@ class WindowsCollectorParseTests(unittest.TestCase):
 
     def test_a_timeout_raises_a_clear_error(self):
         with mock.patch.object(windows_collector, "_resolve_powershell", return_value="powershell"), \
-                mock.patch.object(windows_collector.subprocess, "run",
+                mock.patch.object(windows_collector, "_run_powershell",
                                   side_effect=windows_collector.subprocess.TimeoutExpired("powershell", 20)):
             with self.assertRaises(RuntimeError) as caught:
                 windows_collector.collect_windows_events(1)
@@ -99,7 +108,7 @@ class WindowsCollectorParseTests(unittest.TestCase):
 
     def test_a_missing_powershell_binary_raises_a_clear_error(self):
         with mock.patch.object(windows_collector, "_resolve_powershell", return_value="powershell"), \
-                mock.patch.object(windows_collector.subprocess, "run",
+                mock.patch.object(windows_collector, "_run_powershell",
                                   side_effect=FileNotFoundError("powershell")):
             with self.assertRaises(RuntimeError) as caught:
                 windows_collector.collect_windows_events(1)
@@ -121,6 +130,14 @@ class WindowsCollectorParseTests(unittest.TestCase):
         logs = self._run(_Completed(stdout=json.dumps(events)))
         ids = [log["event_id"] for log in logs]
         self.assertEqual(len(set(ids)), 5)
+
+    def test_a_cut_off_payload_raises_instead_of_parsing_a_partial_batch(self):
+        """The bounded reader cutting the stream must fail loudly, not parse half of it."""
+        with mock.patch.object(windows_collector.logger, "error") as log_error:
+            with self.assertRaises(RuntimeError) as caught:
+                self._run(_Completed(stdout='[{"Id": 4624', truncated=True))
+        self.assertIn("cut off", str(caught.exception))
+        self.assertTrue(log_error.called)
 
     def test_a_falsy_non_list_root_raises(self):
         """0, false and "" are JSON roots that are neither a list nor an object."""

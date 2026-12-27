@@ -5,6 +5,7 @@ import re
 import shutil
 import socket
 import subprocess
+import threading
 from datetime import UTC, datetime
 
 from src.ip_utils import parse_ip
@@ -15,6 +16,9 @@ logger = logging.getLogger(__name__)
 IP_REGEX = re.compile(r"(?<![\d.A-Za-z])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 MAX_EVENTS_LIMIT = 500
 MAX_OUTPUT_CHARS = 2_000_000
+READ_CHUNK_CHARS = 65_536
+STDERR_LIMIT_CHARS = 4_096
+POWERSHELL_TIMEOUT_SECONDS = 20
 
 
 def _validate_max_events(max_events: int) -> int:
@@ -26,7 +30,15 @@ def _validate_max_events(max_events: int) -> int:
 
 
 def _resolve_powershell() -> str:
-    """Prefer the full SystemRoot PowerShell path to avoid PATH hijacking."""
+    """Return an absolute path to powershell.exe, or refuse to guess.
+
+    Neither a bare name nor a plain PATH hit is safe on Windows: CreateProcess
+    looks in the current working directory before PATH, and shutil.which() checks
+    the current working directory first by default too, so it can hand back a
+    relative ".\\powershell.exe" that a dropped binary answers to. Only the
+    SystemRoot location, or a PATH hit that is absolute and ends in .exe, is
+    accepted.
+    """
     system_root = os.environ.get("SystemRoot")
     if system_root:
         candidate = os.path.join(
@@ -34,7 +46,132 @@ def _resolve_powershell() -> str:
         )
         if os.path.isfile(candidate):
             return candidate
-    return shutil.which("powershell") or "powershell"
+    located = shutil.which("powershell")
+    if (
+        located
+        and os.path.isabs(located)
+        and located.lower().endswith(".exe")
+        and os.path.isfile(located)
+    ):
+        return located
+    raise RuntimeError(
+        "PowerShell was not found: it is not under the SystemRoot directory and "
+        "no absolute powershell.exe is on PATH"
+    )
+
+
+def _kill_process(process: subprocess.Popen) -> None:
+    """Kill the child and reap it, ignoring a child that is already gone."""
+    try:
+        process.kill()
+    except OSError:
+        return
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bool]:
+    """Run a PowerShell command and never buffer more than MAX_OUTPUT_CHARS of it.
+
+    ``subprocess.run(capture_output=True)`` reads the child's whole output into
+    memory before the caller can look at it, so one runaway Get-WinEvent dump or
+    one huge event message can exhaust the collector's memory. Here stdout is
+    read in chunks and the child is killed as soon as the ceiling is passed;
+    stderr is drained to EOF while only its first STDERR_LIMIT_CHARS are kept, so
+    a chatty child cannot fill the pipe and stall the read.
+
+    Returns ``(returncode, stdout, stderr, truncated)``. Raises
+    ``subprocess.TimeoutExpired`` when the child outlives ``timeout``; lets
+    ``FileNotFoundError`` from ``Popen`` through unchanged.
+    """
+    process = subprocess.Popen(  # noqa: S603 - fixed argv, shell=False, validated count
+        command,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        shell=False,
+    )
+    chunks: list[str] = []
+    state = {"total": 0, "truncated": False, "stderr": ""}
+
+    def _read_stdout() -> None:
+        try:
+            while True:
+                chunk = process.stdout.read(READ_CHUNK_CHARS)
+                if not chunk:
+                    return
+                room = MAX_OUTPUT_CHARS - state["total"]
+                if len(chunk) > room:
+                    if room > 0:
+                        chunks.append(chunk[:room])
+                    state["total"] = MAX_OUTPUT_CHARS + 1
+                    state["truncated"] = True
+                    process.kill()
+                    return
+                chunks.append(chunk)
+                state["total"] += len(chunk)
+        except (OSError, ValueError):
+            return
+
+    def _read_stderr() -> None:
+        kept: list[str] = []
+        kept_len = 0
+        try:
+            while True:
+                chunk = process.stderr.read(READ_CHUNK_CHARS)
+                if not chunk:
+                    break
+                if kept_len < STDERR_LIMIT_CHARS:
+                    kept.append(chunk[: STDERR_LIMIT_CHARS - kept_len])
+                    kept_len += len(kept[-1])
+        except (OSError, ValueError):
+            pass
+        state["stderr"] = "".join(kept)
+
+    readers = (
+        threading.Thread(target=_read_stdout, daemon=True),
+        threading.Thread(target=_read_stderr, daemon=True),
+    )
+    for reader in readers:
+        reader.start()
+
+    timed_out = False
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        timed_out = True
+    finally:
+        if process.poll() is None:
+            _kill_process(process)
+        for reader in readers:
+            reader.join(timeout=5)
+        for stream, reader in ((process.stdout, readers[0]), (process.stderr, readers[1])):
+            if stream is not None and not reader.is_alive():
+                try:
+                    stream.close()
+                except OSError:
+                    pass
+
+    if state["truncated"]:
+        # The child was killed for passing the ceiling; its exit status is not a
+        # statement about the run, so report the cut and let the caller raise.
+        return (process.returncode if process.returncode is not None else -1,
+                "".join(chunks), state["stderr"], True)
+
+    if timed_out:
+        raise subprocess.TimeoutExpired(command, timeout)
+
+    return (
+        process.returncode if process.returncode is not None else -1,
+        "".join(chunks),
+        state["stderr"],
+        False,
+    )
 
 
 def extract_source_ip(message: str) -> str:
@@ -79,57 +216,58 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
     """
 
     try:
-        completed = subprocess.run(  # noqa: S603 - count is a validated int (1..500), shell=False
+        returncode, stdout, stderr, truncated = _run_powershell(
             [powershell_bin, "-NoProfile", "-Command", ps_script],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            timeout=20,
-            shell=False,
-            check=False,
+            timeout=POWERSHELL_TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired as exc:
-        logger.error("PowerShell event collection timed out after 20s")
-        raise RuntimeError("PowerShell event collection timed out after 20s") from exc
+        logger.error(
+            "PowerShell event collection timed out after %ss", POWERSHELL_TIMEOUT_SECONDS
+        )
+        raise RuntimeError(
+            f"PowerShell event collection timed out after {POWERSHELL_TIMEOUT_SECONDS}s"
+        ) from exc
     except FileNotFoundError as exc:
         logger.error("PowerShell binary not found: %s", powershell_bin)
         raise RuntimeError(f"PowerShell binary not found: {powershell_bin}") from exc
 
-    if completed.returncode != 0:
-        logger.warning(
-            "PowerShell event collection exited with code %s: %s",
-            completed.returncode,
-            (completed.stderr or "").strip()[:300],
+    if truncated:
+        logger.error(
+            "PowerShell event output passed %s characters and was cut off", MAX_OUTPUT_CHARS
+        )
+        raise RuntimeError(
+            f"PowerShell event output exceeded the {MAX_OUTPUT_CHARS}-character limit "
+            "and was cut off"
         )
 
-    raw_output = completed.stdout.strip()
+    if returncode != 0:
+        logger.warning(
+            "PowerShell event collection exited with code %s: %s",
+            returncode,
+            (stderr or "").strip()[:300],
+        )
+
+    raw_output = stdout.strip()
     if not raw_output:
-        if completed.returncode != 0:
-            detail = (completed.stderr or "").strip()[:300]
+        if returncode != 0:
+            detail = (stderr or "").strip()[:300]
             raise RuntimeError(
-                f"PowerShell event collection failed with exit code {completed.returncode}"
+                f"PowerShell event collection failed with exit code {returncode}"
                 + (f": {detail}" if detail else "")
             )
         return []
-
-    if len(raw_output) > MAX_OUTPUT_CHARS:
-        raise RuntimeError(
-            f"PowerShell event output was {len(raw_output)} characters, "
-            f"above the {MAX_OUTPUT_CHARS} limit"
-        )
 
     try:
         parsed = json.loads(raw_output)
     except json.JSONDecodeError as exc:
         logger.error(
             "PowerShell event output was not valid JSON (rc=%s): %s; stdout[:200]=%r",
-            completed.returncode,
+            returncode,
             exc,
             raw_output[:200],
         )
         raise RuntimeError(
-            f"PowerShell event output was not valid JSON (rc={completed.returncode})"
+            f"PowerShell event output was not valid JSON (rc={returncode})"
         ) from exc
     if isinstance(parsed, dict):
         parsed = [parsed]

@@ -146,7 +146,7 @@ class WindowsCollectorValidationTests(unittest.TestCase):
     def test_collect_windows_events_rejects_bad_max_events_before_subprocess(self):
         bad_values = [True, False, 0, -5, MAX_EVENTS_LIMIT + 1, "5; calc", 3.5, None]
         for value in bad_values:
-            with mock.patch("src.windows_collector.subprocess.run") as run:
+            with mock.patch("src.windows_collector._run_powershell") as run:
                 with self.assertRaises(ValueError, msg=repr(value)):
                     collect_windows_events(max_events=value)
                 run.assert_not_called()
@@ -171,8 +171,10 @@ class WindowsCollectorValidationTests(unittest.TestCase):
             },
         ])
         with mock.patch(
-            "src.windows_collector.subprocess.run",
-            return_value=SimpleNamespace(returncode=0, stdout=fake_stdout, stderr=""),
+            "src.windows_collector._resolve_powershell", return_value="powershell"
+        ), mock.patch(
+            "src.windows_collector._run_powershell",
+            return_value=(0, fake_stdout, "", False),
         ) as run:
             logs = collect_windows_events(max_events=2)
 

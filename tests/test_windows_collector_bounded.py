@@ -103,6 +103,33 @@ class EventAttributionTests(unittest.TestCase):
         message = "Target Account Name: svc-backup Target Domain: CORP"
         self.assertEqual(windows_collector.extract_event_user(message), "svc-backup")
 
+    def test_the_target_block_wins_over_the_subject_block(self):
+        """A real 4625 opens with Subject (often "-" or SYSTEM); the target is later."""
+        message = (
+            "An account failed to log on. Subject: Security ID: S-1-5-18 "
+            "Account Name: - Account Domain: NT AUTHORITY Logon ID: 0x3E7 "
+            "Account For Which Logon Failed: Security ID: S-1-0-0 "
+            "Account Name: alice Account Domain: CORP Failure Reason: Unknown user name"
+        )
+        self.assertEqual(windows_collector.extract_event_user(message), "alice")
+
+    def test_a_system_subject_does_not_become_the_actor(self):
+        message = (
+            "Logon. Subject: Account Name: DC01$ Account Domain: CORP "
+            "New Logon: Account Name: bob Account Domain: CORP"
+        )
+        self.assertEqual(windows_collector.extract_event_user(message), "bob")
+
+    def test_an_empty_flattened_field_is_not_read_as_a_label(self):
+        """PowerShell collapses whitespace, so an empty field runs into the next label."""
+        self.assertEqual(
+            windows_collector.extract_event_user("Account Name: Account Domain: CORP"), ""
+        )
+
+    def test_a_lowercase_sentinel_is_rejected(self):
+        self.assertEqual(windows_collector.extract_event_user("Account Name: n/a"), "")
+        self.assertEqual(windows_collector.extract_event_user("Account Name: -"), "")
+
     def test_it_returns_empty_when_no_account_is_named(self):
         self.assertEqual(windows_collector.extract_event_user("Service started"), "")
         self.assertEqual(windows_collector.extract_event_user(""), "")

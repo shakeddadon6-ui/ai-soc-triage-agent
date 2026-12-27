@@ -192,11 +192,18 @@ def extract_source_ip(message: str) -> str:
     return ""
 
 
-ACCOUNT_REGEX = re.compile(
-    r"(?:Account Name|Target Account Name|New Logon\s*:?[^\n]*?Account Name)"
-    r"\s*:\s*([^\s,;]+)",
-    re.IGNORECASE,
-)
+ACCOUNT_LABEL_REGEX = re.compile(r"Account Name\s*:\s*(\S+)", re.IGNORECASE)
+ACCOUNT_SENTINELS = frozenset({"-", "n/a", "account", "domain", "logon"})
+
+
+def _clean_account(raw: str) -> str:
+    """Return a usable account name, or "" for a sentinel or an empty field."""
+    account = raw.strip().strip(".,;")
+    if not account:
+        return ""
+    if account.lower() in ACCOUNT_SENTINELS:
+        return ""
+    return account
 
 
 def extract_event_user(message: str) -> str:
@@ -205,17 +212,22 @@ def extract_event_user(message: str) -> str:
     Security events name the account they are about ("Account Name: alice").
     The collector used to stamp every event with the account that ran it, which
     invents an actor: a logon failure for another user was reported as the
-    collector's own user. An unparsed message now stays empty (unknown) instead
-    of borrowing the collector's identity. Localized Windows messages are not
-    matched, which is why the fallback is "unknown" rather than a guess.
+    collector's own user.
+
+    A 4624/4625 message opens with a Subject block (often "-" or SYSTEM) and
+    names the account the event is really about further down, so the last
+    labelled account wins rather than the first one Python finds. An empty
+    return means unknown: a localized Windows message is not matched at all,
+    and the collector no longer borrows its own identity to fill the gap.
     """
-    match = ACCOUNT_REGEX.search(message or "")
-    if not match:
-        return ""
-    account = match.group(1).strip().strip(".")
-    if not account or account in {"-", "N/A"}:
-        return ""
-    return account
+    accounts = [
+        _clean_account(match.group(1))
+        for match in ACCOUNT_LABEL_REGEX.finditer(message or "")
+    ]
+    for account in reversed(accounts):
+        if account:
+            return account
+    return ""
 
 
 def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:

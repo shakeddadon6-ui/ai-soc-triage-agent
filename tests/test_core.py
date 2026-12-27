@@ -192,6 +192,18 @@ class DatabaseAndCorrelationTests(unittest.TestCase):
         context = correlation_engine.get_correlation_context(new_log, intel)
         self.assertIn("IMPOSSIBLE TRAVEL", context)
 
+    def test_correlation_ignores_an_empty_source_ip(self):
+        """An event with no address must not correlate with every other such event."""
+        database.save_alert(
+            make_log(event_id="EVT-20", source_ip=""),
+            make_intel(ip_address=""),
+            make_result(event_id="EVT-20"),
+        )
+        new_log = make_log(event_id="EVT-21", source_ip="", user="")
+        context = correlation_engine.get_correlation_context(new_log, make_intel(ip_address=""))
+        self.assertNotIn("REPEAT SOURCE IP", context)
+        self.assertIn("No correlated prior activity", context)
+
     def test_correlation_no_history(self):
         context = correlation_engine.get_correlation_context(make_log(), make_intel())
         self.assertIn("No correlated prior activity", context)

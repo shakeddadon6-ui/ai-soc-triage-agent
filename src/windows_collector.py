@@ -99,7 +99,7 @@ def collect_windows_events(max_events: int = 5) -> list[RawSecurityLog]:
     if not raw_output:
         return []
 
-try:
+    try:
         parsed = json.loads(raw_output)
     except json.JSONDecodeError as exc:
         logger.error(

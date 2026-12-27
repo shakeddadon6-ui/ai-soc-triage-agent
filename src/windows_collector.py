@@ -192,7 +192,7 @@ def extract_source_ip(message: str) -> str:
     return ""
 
 
-ACCOUNT_SENTINELS = frozenset({"-", "n/a", "account", "domain", "logon"})
+ACCOUNT_SENTINELS = frozenset({"-", "n/a"})
 
 
 def _clean_account(raw: str) -> str:
@@ -228,11 +228,20 @@ def event_account(item: dict) -> str:
 
 
 def event_source_ip(item: dict, message: str) -> str:
-    """Return the event's own source address, falling back to the message text."""
-    raw = str(item.get("IpAddress") or "").strip()
-    if raw and parse_ip(raw) is not None:
-        return raw
-    return extract_source_ip(message)
+    """Return the event's own source address, falling back to the message text.
+
+    A null IpAddress means the event does not carry the field at all, so the
+    message is scanned. A "-" means Windows recorded that there is no address:
+    that is unknown, and scanning the text would only pick up whatever other
+    address the message happens to mention.
+    """
+    raw = item.get("IpAddress")
+    if raw is None:
+        return extract_source_ip(message)
+    text = str(raw).strip()
+    if text and parse_ip(text) is not None:
+        return text
+    return ""
 
 
 

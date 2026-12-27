@@ -135,18 +135,28 @@ class EventAttributionTests(unittest.TestCase):
             windows_collector.event_source_ip(item, "noise 10.0.0.9"), "198.51.100.25"
         )
 
-    def test_a_sentinel_address_falls_back_to_the_message(self):
-        item = {"IpAddress": "-"}
+    def test_a_sentinel_address_is_unknown_and_does_not_borrow_from_the_message(self):
+        """Windows writes "-" when it recorded no address; scanning the text would guess."""
         self.assertEqual(
-            windows_collector.event_source_ip(item, "client 203.0.113.9"), "203.0.113.9"
+            windows_collector.event_source_ip({"IpAddress": "-"}, "client 203.0.113.9"), ""
         )
 
-    def test_an_invalid_address_falls_back_to_the_message(self):
-        item = {"IpAddress": "999.999.999.999"}
+    def test_an_invalid_address_is_unknown(self):
         self.assertEqual(
-            windows_collector.event_source_ip(item, "client 203.0.113.9"), "203.0.113.9"
+            windows_collector.event_source_ip(
+                {"IpAddress": "999.999.999.999"}, "client 203.0.113.9"
+            ),
+            "",
         )
-        self.assertEqual(windows_collector.event_source_ip({"IpAddress": "-"}, "none"), "")
+
+    def test_a_missing_address_field_falls_back_to_the_message(self):
+        self.assertEqual(
+            windows_collector.event_source_ip({"IpAddress": None}, "client 203.0.113.9"),
+            "203.0.113.9",
+        )
+        self.assertEqual(
+            windows_collector.event_source_ip({}, "client 203.0.113.9"), "203.0.113.9"
+        )
 
 
 class ResolvePowerShellTests(unittest.TestCase):

@@ -66,6 +66,27 @@ class BoundedPowerShellRunnerTests(unittest.TestCase):
             )
         self.assertLessEqual(len(stderr), 100)
 
+    def test_a_chatty_stderr_does_not_stall_the_run(self):
+        """stderr is drained to EOF: a child filling the pipe must not look like a timeout."""
+        started = time.monotonic()
+        returncode, stdout, stderr, truncated = windows_collector._run_powershell(
+            [sys.executable, "-c", WRITE_STDERR % 200_000], timeout=20
+        )
+        self.assertEqual(returncode, 0)
+        self.assertEqual(stdout, "")
+        self.assertLessEqual(len(stderr), windows_collector.STDERR_LIMIT_CHARS)
+        self.assertFalse(truncated)
+        self.assertLess(time.monotonic() - started, 15)
+
+    def test_the_child_gets_a_closed_stdin(self):
+        """A child that waits on stdin must not hang the collector until the timeout."""
+        started = time.monotonic()
+        returncode, _stdout, _stderr, _truncated = windows_collector._run_powershell(
+            [sys.executable, "-c", "import sys; sys.stdin.read(); print('done')"], timeout=20
+        )
+        self.assertEqual(returncode, 0)
+        self.assertLess(time.monotonic() - started, 15)
+
     def test_a_missing_binary_raises_file_not_found(self):
         with self.assertRaises(FileNotFoundError):
             windows_collector._run_powershell(["/nonexistent/powershell-binary"], timeout=5)
@@ -80,10 +101,27 @@ class ResolvePowerShellTests(unittest.TestCase):
             resolved = windows_collector._resolve_powershell()
         self.assertEqual(resolved, "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe")
 
-    def test_it_uses_the_absolute_path_from_path(self):
+    def test_it_uses_an_absolute_exe_from_path(self):
         with mock.patch.object(windows_collector.os, "environ", {}), \
-                mock.patch.object(windows_collector.shutil, "which", return_value="/opt/bin/powershell"):
-            self.assertEqual(windows_collector._resolve_powershell(), "/opt/bin/powershell")
+                mock.patch.object(windows_collector.shutil, "which", return_value="/opt/bin/powershell.exe"), \
+                mock.patch.object(windows_collector.os.path, "isfile", return_value=True):
+            self.assertEqual(windows_collector._resolve_powershell(), "/opt/bin/powershell.exe")
+
+    def test_it_refuses_a_relative_path_from_which(self):
+        """which() checks the CWD first on Windows, so a relative hit is a hijack."""
+        with mock.patch.object(windows_collector.os, "environ", {}), \
+                mock.patch.object(windows_collector.shutil, "which", return_value=".\\powershell.exe"), \
+                mock.patch.object(windows_collector.os.path, "isfile", return_value=True):
+            with self.assertRaises(RuntimeError):
+                windows_collector._resolve_powershell()
+
+    def test_it_refuses_a_path_that_is_not_an_exe(self):
+        """A .cmd or .bat on PATH runs through cmd.exe, not the real PowerShell."""
+        with mock.patch.object(windows_collector.os, "environ", {}), \
+                mock.patch.object(windows_collector.shutil, "which", return_value="/opt/bin/powershell"), \
+                mock.patch.object(windows_collector.os.path, "isfile", return_value=True):
+            with self.assertRaises(RuntimeError):
+                windows_collector._resolve_powershell()
 
     def test_it_refuses_to_guess_when_powershell_is_absent(self):
         with mock.patch.object(windows_collector.os, "environ", {}), \

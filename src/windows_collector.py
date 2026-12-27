@@ -32,9 +32,12 @@ def _validate_max_events(max_events: int) -> int:
 def _resolve_powershell() -> str:
     """Return an absolute path to powershell.exe, or refuse to guess.
 
-    A bare "powershell" is not an acceptable fallback: CreateProcess resolves a
-    bare name against the current working directory before PATH, so a dropped
-    powershell.exe next to the app would be executed instead of the real one.
+    Neither a bare name nor a plain PATH hit is safe on Windows: CreateProcess
+    looks in the current working directory before PATH, and shutil.which() checks
+    the current working directory first by default too, so it can hand back a
+    relative ".\\powershell.exe" that a dropped binary answers to. Only the
+    SystemRoot location, or a PATH hit that is absolute and ends in .exe, is
+    accepted.
     """
     system_root = os.environ.get("SystemRoot")
     if system_root:
@@ -44,12 +47,29 @@ def _resolve_powershell() -> str:
         if os.path.isfile(candidate):
             return candidate
     located = shutil.which("powershell")
-    if located:
+    if (
+        located
+        and os.path.isabs(located)
+        and located.lower().endswith(".exe")
+        and os.path.isfile(located)
+    ):
         return located
     raise RuntimeError(
         "PowerShell was not found: it is not under the SystemRoot directory and "
-        "not on PATH"
+        "no absolute powershell.exe is on PATH"
     )
+
+
+def _kill_process(process: subprocess.Popen) -> None:
+    """Kill the child and reap it, ignoring a child that is already gone."""
+    try:
+        process.kill()
+    except OSError:
+        return
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
 
 
 def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bool]:
@@ -58,7 +78,9 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
     ``subprocess.run(capture_output=True)`` reads the child's whole output into
     memory before the caller can look at it, so one runaway Get-WinEvent dump or
     one huge event message can exhaust the collector's memory. Here stdout is
-    read in chunks and the child is killed as soon as the ceiling is passed.
+    read in chunks and the child is killed as soon as the ceiling is passed;
+    stderr is drained to EOF while only its first STDERR_LIMIT_CHARS are kept, so
+    a chatty child cannot fill the pipe and stall the read.
 
     Returns ``(returncode, stdout, stderr, truncated)``. Raises
     ``subprocess.TimeoutExpired`` when the child outlives ``timeout``; lets
@@ -66,6 +88,7 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
     """
     process = subprocess.Popen(  # noqa: S603 - fixed argv, shell=False, validated count
         command,
+        stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -81,21 +104,34 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
             while True:
                 chunk = process.stdout.read(READ_CHUNK_CHARS)
                 if not chunk:
-                    break
-                state["total"] += len(chunk)
-                if state["total"] > MAX_OUTPUT_CHARS:
+                    return
+                room = MAX_OUTPUT_CHARS - state["total"]
+                if len(chunk) > room:
+                    if room > 0:
+                        chunks.append(chunk[:room])
+                    state["total"] = MAX_OUTPUT_CHARS + 1
                     state["truncated"] = True
                     process.kill()
-                    break
+                    return
                 chunks.append(chunk)
+                state["total"] += len(chunk)
         except (OSError, ValueError):
-            pass
+            return
 
     def _read_stderr() -> None:
+        kept: list[str] = []
+        kept_len = 0
         try:
-            state["stderr"] = process.stderr.read(STDERR_LIMIT_CHARS) or ""
+            while True:
+                chunk = process.stderr.read(READ_CHUNK_CHARS)
+                if not chunk:
+                    break
+                if kept_len < STDERR_LIMIT_CHARS:
+                    kept.append(chunk[: STDERR_LIMIT_CHARS - kept_len])
+                    kept_len += len(kept[-1])
         except (OSError, ValueError):
             pass
+        state["stderr"] = "".join(kept)
 
     readers = (
         threading.Thread(target=_read_stdout, daemon=True),
@@ -109,20 +145,23 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
         process.wait(timeout=timeout)
     except subprocess.TimeoutExpired:
         timed_out = True
-        process.kill()
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            pass
     finally:
+        if process.poll() is None:
+            _kill_process(process)
         for reader in readers:
             reader.join(timeout=5)
-        for stream in (process.stdout, process.stderr):
-            if stream is not None:
+        for stream, reader in ((process.stdout, readers[0]), (process.stderr, readers[1])):
+            if stream is not None and not reader.is_alive():
                 try:
                     stream.close()
                 except OSError:
                     pass
+
+    if state["truncated"]:
+        # The child was killed for passing the ceiling; its exit status is not a
+        # statement about the run, so report the cut and let the caller raise.
+        return (process.returncode if process.returncode is not None else -1,
+                "".join(chunks), state["stderr"], True)
 
     if timed_out:
         raise subprocess.TimeoutExpired(command, timeout)
@@ -131,7 +170,7 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
         process.returncode if process.returncode is not None else -1,
         "".join(chunks),
         state["stderr"],
-        bool(state["truncated"]),
+        False,
     )
 
 

@@ -1,10 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import vm from "node:vm";
+import { createRequire } from "node:module";
 
-const html = fs.readFileSync("demo/index.html", "utf8");
-const match = html.match(/function importRadarEvent\(\) \{[\s\S]*?\n\}/);
-assert.ok(match, "importRadarEvent not found in demo/index.html");
+const require = createRequire(import.meta.url);
+const { importRadarEvent } = require("../demo/radar_import.js");
 
 const b64url = (obj) =>
   Buffer.from(JSON.stringify(obj), "utf8").toString("base64url");
@@ -18,19 +16,8 @@ const b64urlPadded = (obj) =>
 function runWith(rawParam) {
   const logs = [];
   const banner = { textContent: "", style: { display: "none" } };
-  const qs = rawParam === null ? "" : "?radar_event=" + encodeURIComponent(rawParam);
-  const ctx = vm.createContext({
-    URL,
-    URLSearchParams,
-    TextDecoder,
-    Uint8Array,
-    atob,
-    location: { search: qs },
-    document: { getElementById: () => banner },
-    LOGS: logs,
-  });
-  vm.runInContext(match[0], ctx);
-  const ok = vm.runInContext("importRadarEvent()", ctx);
+  const search = rawParam === null ? "" : "?radar_event=" + encodeURIComponent(rawParam);
+  const ok = importRadarEvent({ search, logs, banner });
   return { ok, logs, banner };
 }
 
@@ -141,5 +128,9 @@ assert.match(aliases.banner.textContent, /RADAR-ALIAS.*198\.51\.100\.7/);
 
 const zeroAbuse = runWith(b64url({ abuse: 0, risk_score: 95 }));
 assert.equal(zeroAbuse.logs[0].abuse, 0);
+
+// 8. injected-dependency guards
+assert.equal(importRadarEvent({ search: "", logs: null, banner: null }), false);
+assert.equal(importRadarEvent(), false);
 
 console.log("all radar import tests passed");

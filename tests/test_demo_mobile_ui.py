@@ -45,7 +45,15 @@ class NoResultsBeforeRunTests(unittest.TestCase):
         )
 
     def test_radar_handoff_still_auto_runs(self):
-        self.assertIn("if (importRadarEvent()) { runDemo();", HTML)
+        loader = '<script src="./radar_import.js"></script>'
+        self.assertIn(loader, HTML)
+        call = re.search(
+            r"if \(importRadarEvent\(\{\s*search: location\.search,\s*logs: LOGS,\s*banner: document\.getElementById\(\"radarBanner\"\),\s*\}\)\) \{ runDemo\(\); \}",
+            HTML,
+            re.S,
+        )
+        self.assertIsNotNone(call, "the radar handoff must call importRadarEvent with search, logs and banner")
+        self.assertLess(HTML.index(loader), call.start())
 
     def test_initial_empty_state(self):
         self.assertIn('class="empty-row"', HTML)

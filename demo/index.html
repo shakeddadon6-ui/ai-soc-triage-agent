@@ -193,6 +193,7 @@
   </footer>
 </div>
 
+<script src="./radar_import.js"></script>
 <script>
 "use strict";
 const LOGS = [
@@ -534,65 +535,12 @@ function runPurple(id) {
   document.getElementById("purpleOut").replaceChildren(head, ...stepEls);
 }
 
-function importRadarEvent() {
-  const encoded = new URLSearchParams(location.search).get("radar_event");
-  if (!encoded || encoded.length > 4096) return false;
-  if (!/^[A-Za-z0-9_-]+={0,2}$/.test(encoded)) return false;
-  if (encoded.includes("=") && encoded.length % 4 !== 0) return false;
-  let event;
-  try {
-    const b64 = encoded.replace(/-/g, "+").replace(/_/g, "/");
-    const bytes = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0));
-    event = JSON.parse(new TextDecoder().decode(bytes));
-  } catch (e) { return false; }
-  if (!event || typeof event !== "object" || Array.isArray(event)) return false;
-  const str = (v, max, dflt) => {
-    if (typeof v !== "string" && typeof v !== "number") return dflt;
-    if (typeof v === "number" && !Number.isFinite(v)) return dflt;
-    const t = String(v).replace(/[^\x20-\x7E]/g, "").trim().slice(0, max);
-    return t || dflt;
-  };
-  const clamp = (v, hi) => {
-    const n = typeof v === "number" ? v
-      : (typeof v === "string" && /^[+-]?\d+(?:\.\d+)?$/.test(v.trim())
-        ? Number(v.trim()) : NaN);
-    return Number.isFinite(n) ? Math.max(0, Math.min(hi, Math.trunc(n))) : 0;
-  };
-  const isValidIp = (candidate) => {
-    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(candidate)) {
-      return candidate.split(".").every(o => Number(o) <= 255 && String(Number(o)) === o);
-    }
-    if (!candidate.includes(":") || !/^[0-9a-fA-F:.]+$/.test(candidate)) return false;
-    try {
-      const u = new URL("http://[" + candidate + "]/");
-      return u.hostname.startsWith("[") && u.hostname.endsWith("]")
-        && u.pathname === "/" && !u.search && !u.hash;
-    } catch (e) { return false; }
-  };
-  const ip = str(event.source_ip || event.src_ip, 45, "0.0.0.0");
-  const rawId = str(event.event_id, 64, "RADAR-EVENT")
-    .replace(/[^A-Za-z0-9_.:-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  LOGS.unshift({
-    event_id: /[A-Za-z0-9]/.test(rawId) ? rawId : "RADAR-EVENT",
-    timestamp: str(event.timestamp, 40, new Date().toISOString()),
-    source_ip: isValidIp(ip) ? ip : "0.0.0.0",
-    destination_host: str(event.destination_host || event.dst_host, 80, "radar-host"),
-    user: str(event.user || event.username, 80, "radar-sensor"),
-    event_type: str(event.event_type || event.type, 80, "RADAR_HIGH_RISK_CONNECTION"),
-    raw_message: str(event.raw_message || event.message, 500,
-      "Suspicious connection exported by 3D Cyber Radar."),
-    failed_attempts: clamp(event.failed_attempts, 999),
-    abuse: clamp(event.abuse != null ? event.abuse : event.risk_score, 100),
-    country: "RADAR"
-  });
-  const banner = document.getElementById("radarBanner");
-  banner.textContent = "🛰️ Imported from 3D Cyber Radar — " + LOGS[0].event_id +
-    " (" + LOGS[0].source_ip + ") is triaged first below.";
-  banner.style.display = "inline-block";
-  return true;
-}
-if (importRadarEvent()) { runDemo(); }
+
+if (importRadarEvent({
+  search: location.search,
+  logs: LOGS,
+  banner: document.getElementById("radarBanner"),
+})) { runDemo(); }
 </script>
 </body>
 </html>

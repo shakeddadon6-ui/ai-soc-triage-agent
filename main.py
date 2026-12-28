@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import time
 from datetime import UTC, datetime
@@ -26,9 +27,29 @@ load_dotenv()
 BLOCKLIST_PATH = Path("firewall_blocklist.txt")
 
 
-def _sanitize_reason(reason: str) -> str:
-    """Flatten CR/LF so untrusted reason text cannot inject blocklist lines."""
-    return str(reason).replace("\r", " ").replace("\n", " ").strip()
+_UNSAFE_REASON_CHARS = re.compile(
+    "[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]+"
+)
+REASON_MAX_CHARS = 500
+
+
+def _sanitize_reason(reason: str, max_len: int = REASON_MAX_CHARS) -> str:
+    """Neutralise anything that could forge or reshape a blocklist line.
+
+    Stripping CR and LF is not enough: str.splitlines() also breaks on vertical
+    tab, form feed, the C1 separators, NEL, U+2028 and U+2029, and the blocklist
+    is read back with splitlines(). A crafted reason could therefore still
+    produce a second line that reads as a real entry - and because the dedup
+    check matches on that prefix, an injected line for another address silently
+    suppresses that address own block.
+
+    Every control character, line separator and bidi override becomes a space,
+    the field separator is defused, and the text is capped so one untrusted
+    event cannot bloat the file. Such a character is flattened rather than
+    rejected: refusing to block because of one would be a block-evasion.
+    """
+    cleaned = _UNSAFE_REASON_CHARS.sub(" ", str(reason)).replace("|", "/")
+    return " ".join(cleaned.split())[:max_len]
 
 
 def is_private_address(ip_str: str) -> bool:
@@ -56,13 +77,19 @@ def enforce_soar_block(ip_address: str, reason: str, simulate: bool = False) -> 
     if is_documentation_ip(ip_address):
         clean_reason = f"DEMO-SIMULATED {clean_reason}"
     blocklist = Path(BLOCKLIST_PATH)
-    existing = blocklist.read_text(encoding="utf-8") if blocklist.exists() else ""
+    try:
+        existing = blocklist.read_text(encoding="utf-8-sig", errors="replace")
+    except FileNotFoundError:
+        existing = ""
     prefix = f"{ip_address} |"
     if not any(line.startswith(prefix) for line in existing.splitlines()):
         blocklist.parent.mkdir(parents=True, exist_ok=True)
         ts = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        with blocklist.open("a", encoding="utf-8") as f:
-            f.write(f"{ip_address} | {ts} | {clean_reason}\n")
+        # A file edited without a trailing newline would glue this entry onto
+        # the previous line, breaking both dedup and rollback for this address.
+        glue = "\n" if existing and not existing.endswith(("\n", "\r")) else ""
+        with blocklist.open("a", encoding="utf-8", newline="\n") as f:
+            f.write(f"{glue}{ip_address} | {ts} | {clean_reason}\n")
     return True
 
 

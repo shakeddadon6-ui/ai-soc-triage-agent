@@ -9,10 +9,14 @@ real child processes so the kill and the ceiling are exercised, not mocked.
 Raised by: Gemini (Helium at High) review of src/windows_collector.py.
 """
 
+import os
+import signal
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from src import windows_collector
@@ -196,6 +200,58 @@ class ResolvePowerShellTests(unittest.TestCase):
             with self.assertRaises(RuntimeError) as caught:
                 windows_collector._resolve_powershell()
         self.assertIn("not found", str(caught.exception))
+
+
+
+SPAWN_GRANDCHILD = (
+    "import subprocess, sys, time\n"
+    "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
+    "open({pid_file!r}, 'w').write(str(child.pid))\n"
+    "time.sleep(60)\n"
+)
+
+
+class ProcessTreeTests(unittest.TestCase):
+    """A kill must reach what the child spawned, not just the child."""
+
+    def _wait_for_pid_file(self, path):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            if path.exists() and path.read_text().strip():
+                return int(path.read_text().strip())
+            time.sleep(0.02)
+        self.fail("the child never reported its grandchild")
+
+    def _assert_dead(self, pid):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                return
+            except PermissionError:
+                self.fail(f"pid {pid} is alive but owned by someone else")
+            time.sleep(0.05)
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:
+            pass
+        self.fail(f"grandchild {pid} survived the kill")
+
+    def test_a_grandchild_dies_with_the_tree_on_timeout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pid_file = Path(tmp) / "grandchild.pid"
+            script = SPAWN_GRANDCHILD.format(pid_file=str(pid_file))
+            started = time.monotonic()
+            with self.assertRaises(subprocess.TimeoutExpired):
+                windows_collector._run_powershell([sys.executable, "-c", script], timeout=0.6)
+            self.assertLess(time.monotonic() - started, 20, "the kill must not hang")
+            pid = self._wait_for_pid_file(pid_file)
+            self._assert_dead(pid)
+
+    def test_taskkill_is_never_guessed_without_a_system_root(self):
+        with mock.patch.object(windows_collector.os, "environ", {}):
+            self.assertIsNone(windows_collector._resolve_taskkill())
 
 
 if __name__ == "__main__":

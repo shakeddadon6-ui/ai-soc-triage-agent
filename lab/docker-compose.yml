@@ -9,7 +9,7 @@
 name: soc-lab
 services:
   wazuh.indexer:
-    image: wazuh/wazuh-indexer:4.9.2
+    image: wazuh/wazuh-indexer:5.0.0
     hostname: wazuh.indexer
     restart: unless-stopped
     environment:

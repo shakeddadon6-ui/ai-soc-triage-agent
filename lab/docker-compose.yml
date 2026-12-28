@@ -30,7 +30,7 @@ services:
       - "127.0.0.1:9200:9200"
     networks: [soc-lab-net]
   wazuh.manager:
-    image: wazuh/wazuh-manager:4.9.2
+    image: wazuh/wazuh-manager:5.0.0
     hostname: wazuh.manager
     restart: unless-stopped
     depends_on: [wazuh.indexer]

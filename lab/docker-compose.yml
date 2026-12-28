@@ -71,7 +71,7 @@ services:
       - "127.0.0.1:55100:55000"
     networks: [soc-lab-net]
   wazuh.dashboard:
-    image: wazuh/wazuh-dashboard:4.9.2
+    image: wazuh/wazuh-dashboard:5.0.0
     hostname: wazuh.dashboard
     restart: unless-stopped
     depends_on: [wazuh.indexer, wazuh.manager]

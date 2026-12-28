@@ -94,11 +94,13 @@ class PlatformPackagingTests(unittest.TestCase):
         self.assertIn(".env", (ROOT / ".dockerignore").read_text())
 
     def test_demo_frontend_imports_radar_event(self):
-        html = (ROOT / "demo/index.html").read_text()
-        for marker in ("radar_event", "importRadarEvent", "Imported from 3D Cyber Radar",
-                       "https://3d-cyber-radar.vercel.app"):
+        html = (ROOT / "demo/index.html").read_text(encoding="utf-8")
+        module = (ROOT / "demo/radar_import.js").read_text(encoding="utf-8")
+        self.assertIn('<script src="./radar_import.js"></script>', html)
+        for marker in ("importRadarEvent", "https://3d-cyber-radar.vercel.app"):
             self.assertIn(marker, html)
-
+        for marker in ("importRadarEvent", "radar_event", "Imported from 3D Cyber Radar"):
+            self.assertIn(marker, module)
 
 if __name__ == "__main__":
     unittest.main()

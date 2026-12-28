@@ -1,7 +1,7 @@
 # AI SOC Triage — safe synthetic demo image (no API keys, no network calls).
 # The full live pipeline (Gemini/AbuseIPDB) is intentionally NOT the default:
 # this image runs demo_app.py with SOC_DEMO_MODE=1 over fictional RFC 5737 data.
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 LABEL org.opencontainers.image.title="ai-soc-triage-agent" \
       org.opencontainers.image.version="1.0.0" \

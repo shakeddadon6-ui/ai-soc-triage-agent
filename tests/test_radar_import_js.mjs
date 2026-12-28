@@ -133,4 +133,26 @@ assert.equal(zeroAbuse.logs[0].abuse, 0);
 assert.equal(importRadarEvent({ search: "", logs: null, banner: null }), false);
 assert.equal(importRadarEvent(), false);
 
+// 9. whitespace, field fallback, alias blocking, and timestamp replacement
+// A raw_message containing a newline keeps a space at that position
+const nlMsg = runWith(b64url({ raw_message: "powershell\n-enc" }));
+assert.equal(nlMsg.logs[0].raw_message, "powershell -enc");
+
+// An empty abuse falls back to risk_score, and a real zero is preserved
+const emptyAbuse = runWith(b64url({ abuse: "", risk_score: 90 }));
+assert.equal(emptyAbuse.logs[0].abuse, 90);
+const realZeroAbuse = runWith(b64url({ abuse: 0, risk_score: 90 }));
+assert.equal(realZeroAbuse.logs[0].abuse, 0);
+
+// A truthy but invalid source_ip does not block the alias
+const invalidIpObj = runWith(b64url({ source_ip: {}, src_ip: "203.0.113.9" }));
+assert.equal(invalidIpObj.logs[0].source_ip, "203.0.113.9");
+
+// An unparseable timestamp is replaced; a valid one is preserved
+const badTime = runWith(b64url({ timestamp: "not-a-date" }));
+assert.ok(Number.isFinite(Date.parse(badTime.logs[0].timestamp)));
+const goodTimeStr = "2023-10-27T10:00:00Z";
+const goodTime = runWith(b64url({ timestamp: goodTimeStr }));
+assert.equal(goodTime.logs[0].timestamp, goodTimeStr);
+
 console.log("all radar import tests passed");

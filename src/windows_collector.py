@@ -3,8 +3,10 @@ import logging
 import os
 import re
 import shutil
+import signal
 import socket
 import subprocess
+import time
 import threading
 from datetime import UTC, datetime
 
@@ -60,12 +62,53 @@ def _resolve_powershell() -> str:
     )
 
 
-def _kill_process(process: subprocess.Popen) -> None:
-    """Kill the child and reap it, ignoring a child that is already gone."""
-    try:
-        process.kill()
-    except OSError:
-        return
+def _resolve_taskkill() -> str | None:
+    """Return %SystemRoot%\\System32\\taskkill.exe, or None when it is not there.
+
+    A bare "taskkill" would be resolved through the current directory first, the
+    same hijack _resolve_powershell refuses, so only the System32 path is used.
+    """
+    system_root = os.environ.get("SystemRoot")
+    if not system_root:
+        return None
+    candidate = os.path.join(system_root, "System32", "taskkill.exe")
+    return candidate if os.path.isfile(candidate) else None
+
+
+def _kill_process_tree(process: subprocess.Popen) -> None:
+    """Terminate the child and its descendants, then reap the direct child.
+
+    Killing only the direct child leaves anything it spawned running with the
+    output pipes still open: the reader threads then block until their join
+    timeout, the pipes and threads leak, and a timed-out Get-WinEvent call can
+    leave a descendant behind on every scheduled run.
+    """
+    if os.name == "nt":
+        taskkill = _resolve_taskkill()
+        if taskkill:
+            # Before process.kill(): the /T tree walk needs the parent link.
+            try:
+                subprocess.run(  # noqa: S603 - absolute System32 path, shell=False
+                    [taskkill, "/F", "/T", "/PID", str(process.pid)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=5,
+                    shell=False,
+                    check=False,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except OSError:
+            pass
+    if process.poll() is None:
+        try:
+            process.kill()
+        except OSError:
+            pass
     try:
         process.wait(timeout=5)
     except subprocess.TimeoutExpired:
@@ -86,6 +129,16 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
     ``subprocess.TimeoutExpired`` when the child outlives ``timeout``; lets
     ``FileNotFoundError`` from ``Popen`` through unchanged.
     """
+    # Own process group: on POSIX so a kill can reach descendants, on Windows
+    # so the child is not joined to ours for Ctrl+C and /T has a tree to walk.
+    popen_kwargs: dict[str, object] = {}
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0
+        )
+    else:
+        popen_kwargs["start_new_session"] = True
+
     process = subprocess.Popen(  # noqa: S603 - fixed argv, shell=False, validated count
         command,
         stdin=subprocess.DEVNULL,
@@ -95,9 +148,11 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
         encoding="utf-8",
         errors="replace",
         shell=False,
+        **popen_kwargs,
     )
     chunks: list[str] = []
     state = {"total": 0, "truncated": False, "stderr": ""}
+    truncated_event = threading.Event()
 
     def _read_stdout() -> None:
         try:
@@ -111,7 +166,9 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
                         chunks.append(chunk[:room])
                     state["total"] = MAX_OUTPUT_CHARS + 1
                     state["truncated"] = True
-                    process.kill()
+                    # Only the main thread kills: a kill from a reader thread
+                    # races process.wait() and would run taskkill off-thread.
+                    truncated_event.set()
                     return
                 chunks.append(chunk)
                 state["total"] += len(chunk)
@@ -141,15 +198,38 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
         reader.start()
 
     timed_out = False
+    deadline = time.monotonic() + timeout
     try:
-        process.wait(timeout=timeout)
-    except subprocess.TimeoutExpired:
-        timed_out = True
+        while True:
+            if truncated_event.is_set():
+                break
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                timed_out = True
+                break
+            try:
+                process.wait(timeout=min(remaining, 0.1))
+                break
+            except subprocess.TimeoutExpired:
+                continue
     finally:
         if process.poll() is None:
-            _kill_process(process)
+            _kill_process_tree(process)
+        # One 5s budget for both readers, not 5s each: a surviving grandchild
+        # must not turn every timeout into an extra ten seconds.
+        join_deadline = time.monotonic() + 5.0
         for reader in readers:
-            reader.join(timeout=5)
+            reader.join(timeout=max(0.0, join_deadline - time.monotonic()))
+        if os.name != "nt" and any(reader.is_alive() for reader in readers):
+            # The parent exited first and a descendant still holds the pipes.
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except OSError:
+                pass
+            rejoin = time.monotonic() + 2.0
+            for reader in readers:
+                if reader.is_alive():
+                    reader.join(timeout=max(0.0, rejoin - time.monotonic()))
         for stream, reader in ((process.stdout, readers[0]), (process.stderr, readers[1])):
             if stream is not None and not reader.is_alive():
                 try:
@@ -157,7 +237,7 @@ def _run_powershell(command: list[str], timeout: int) -> tuple[int, str, str, bo
                 except OSError:
                     pass
 
-    if state["truncated"]:
+    if truncated_event.is_set():
         # The child was killed for passing the ceiling; its exit status is not a
         # statement about the run, so report the cut and let the caller raise.
         return (process.returncode if process.returncode is not None else -1,

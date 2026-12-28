@@ -1,5 +1,7 @@
 version: 2
 updates:
+  # Python: minor and patch updates are grouped so they arrive as one PR;
+  # major bumps open separately so one breaking change cannot block the safe ones.
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
@@ -7,12 +9,31 @@ updates:
     open-pull-requests-limit: 5
     groups:
       python-dependencies:
+        applies-to: version-updates
         patterns: ["*"]
+        update-types: ["minor", "patch"]
+
+  # The root Dockerfile.
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+
+  # Compose files need their own ecosystem: "docker" only reads Dockerfile/Containerfile.
+  - package-ecosystem: "docker-compose"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+
+  # directory is not recursive, so the lab compose file needs its own block.
+  - package-ecosystem: "docker-compose"
+    directory: "/lab"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

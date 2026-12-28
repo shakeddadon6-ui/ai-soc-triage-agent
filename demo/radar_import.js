@@ -11,7 +11,12 @@ function radarTrimHyphens(s) {
 function radarStr(v, max, dflt) {
   if (typeof v !== "string" && typeof v !== "number") return dflt;
   if (typeof v === "number" && !Number.isFinite(v)) return dflt;
-  const t = String(v).replaceAll(/[^\x20-\x7E]/g, "").trim().slice(0, max);
+  const t = String(v)
+    .replaceAll(/[\t\n\r\f\v]/g, " ")
+    .replaceAll(/ {2,}/g, " ")
+    .replaceAll(/[^\x20-\x7E]/g, "")
+    .trim()
+    .slice(0, max);
   return t || dflt;
 }
 
@@ -26,6 +31,14 @@ function radarClamp(v, hi) {
     }
   }
   return Number.isFinite(n) ? Math.max(0, Math.min(hi, Math.trunc(n))) : 0;
+}
+
+function radarFirst(obj, ...keys) {
+  for (const k of keys) {
+    const v = obj[k];
+    if (typeof v === "string" || (typeof v === "number" && Number.isFinite(v))) return v;
+  }
+  return undefined;
 }
 
 function radarIsValidIp(candidate) {
@@ -61,24 +74,28 @@ function importRadarEvent({ search, logs, banner } = {}) {
   if (!Array.isArray(logs)) return false;
   const event = radarDecodeEvent(search);
   if (!event) return false;
-  const ip = radarStr(event.source_ip || event.src_ip, 45, "0.0.0.0");
+  const ip = radarStr(radarFirst(event, "source_ip", "src_ip"), 45, "0.0.0.0");
   const rawId = radarTrimHyphens(
     radarStr(event.event_id, 64, "RADAR-EVENT").replaceAll(/[^A-Za-z0-9_.:-]+/g, "-")
   );
+  const ts = radarStr(event.timestamp, 40, "");
+  const abuseVal = (event.abuse !== null && event.abuse !== undefined && event.abuse !== "")
+    ? event.abuse
+    : event.risk_score;
   logs.unshift({
     event_id: /[A-Za-z0-9]/.test(rawId) ? rawId : "RADAR-EVENT",
-    timestamp: radarStr(event.timestamp, 40, new Date().toISOString()),
+    timestamp: (ts && Number.isFinite(Date.parse(ts))) ? ts : new Date().toISOString(),
     source_ip: radarIsValidIp(ip) ? ip : "0.0.0.0",
-    destination_host: radarStr(event.destination_host || event.dst_host, 80, "radar-host"),
-    user: radarStr(event.user || event.username, 80, "radar-sensor"),
-    event_type: radarStr(event.event_type || event.type, 80, "RADAR_HIGH_RISK_CONNECTION"),
+    destination_host: radarStr(radarFirst(event, "destination_host", "dst_host"), 80, "radar-host"),
+    user: radarStr(radarFirst(event, "user", "username"), 80, "radar-sensor"),
+    event_type: radarStr(radarFirst(event, "event_type", "type"), 80, "RADAR_HIGH_RISK_CONNECTION"),
     raw_message: radarStr(
       event.raw_message || event.message,
       500,
       "Suspicious connection exported by 3D Cyber Radar."
     ),
     failed_attempts: radarClamp(event.failed_attempts, 999),
-    abuse: radarClamp(event.abuse ?? event.risk_score, 100),
+    abuse: radarClamp(abuseVal, 100),
     country: "RADAR",
   });
   if (banner) {

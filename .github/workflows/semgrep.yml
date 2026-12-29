@@ -105,6 +105,11 @@ jobs:
       # The gate reads the JSON the scan wrote and fails closed: an unreadable file, a JSON that is not an
       # object, a missing results list, a missing errors list, an empty scanned-file list, a record that is not
       # an object, a record missing path, check_id or start.line, and an unrecognised severity all fail the run.
+      # Skip and coverage accounting (v8 polish): paths.scanned must be a list of strings; paths.skipped, when
+      # the key is present, must be a list naming only the one deliberate exclude - a null, a non-list or any
+      # other path fails the run. The key is ABSENT on semgrep 1.188.0, which is normal and is audited, not
+      # failed. Finally the three files that define this gate must appear in paths.scanned, so a future change
+      # in what Semgrep targets cannot silently drop the gate's own configuration from the scan.
       # Severities are compared case-insensitively and whitespace-stripped, because the CLI prints
       # ERROR/WARNING/MEDIUM while Semgrep's newer vocabulary adds HIGH and CRITICAL, which --severity cannot
       # select at all (it accepts only INFO, WARNING, ERROR).
@@ -151,6 +156,52 @@ jobs:
           scanned = paths.get("scanned") if isinstance(paths, dict) else None
           if not isinstance(scanned, list) or not scanned:
               print("GATE FAIL: the JSON reports no scanned files; refusing to treat that as a clean scan")
+              sys.exit(1)
+
+          # Every entry in paths.scanned must be a plain string path, and separators are normalised so the
+          # coverage check below cannot be fooled by a backslash.
+          if not all(isinstance(entry, str) for entry in scanned):
+              print("GATE FAIL: paths.scanned contains an entry that is not a string")
+              sys.exit(1)
+          scanned = {entry.replace("\\", "/") for entry in scanned}
+
+          # paths.skipped: semgrep 1.188.0 omits the key entirely, so "absent" is the normal shape and is
+          # audited, never failed. A key that is present must be a list, and must name only the one deliberate
+          # exclude. A null is NOT a normal shape - 1.188.0 omits the key rather than nulling it - so it fails.
+          allowed_skip = "lab/config/wazuh_indexer/internal_users.yml"
+          if "skipped" not in paths:
+              print("AUDIT: paths.skipped is absent (semgrep 1.188.0 does not emit it) - no skip data to check")
+          else:
+              raw_skipped = paths.get("skipped")
+              if raw_skipped is None:
+                  print("GATE FAIL: paths.skipped is present and null; 1.188.0 omits the key, so null is not a shape this gate can read")
+                  sys.exit(1)
+              if not isinstance(raw_skipped, list):
+                  print("GATE FAIL: paths.skipped is not a list")
+                  sys.exit(1)
+              skip_paths = []
+              for entry in raw_skipped:
+                  if isinstance(entry, str):
+                      skip_paths.append(entry)
+                  elif isinstance(entry, dict) and isinstance(entry.get("path"), str):
+                      skip_paths.append(entry["path"])
+                  else:
+                      print("GATE FAIL: paths.skipped entry has an unexpected shape: %s" % safe(entry))
+                      sys.exit(1)
+              skip_paths = [entry.replace("\\", "/") for entry in skip_paths]
+              unexpected = [entry for entry in skip_paths if entry != allowed_skip]
+              if unexpected:
+                  print("GATE FAIL: unexpected skipped paths: %s" % safe(", ".join(unexpected[:10])))
+                  sys.exit(1)
+              print("AUDIT: paths.skipped reported %d entries, all of them the deliberate exclude"
+                    % len(skip_paths))
+
+          # The files that define this gate must have been scanned, so a change in what Semgrep targets cannot
+          # silently drop them from coverage.
+          must_scan = {".github/workflows/semgrep.yml", ".github/CODEOWNERS", ".github/dependabot.yml"}
+          missing_scan = sorted(must_scan - scanned)
+          if missing_scan:
+              print("GATE FAIL: the scan did not cover %s" % safe(", ".join(missing_scan)))
               sys.exit(1)
 
           blocking = {"error", "high", "critical"}

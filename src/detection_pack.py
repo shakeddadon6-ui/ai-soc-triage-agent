@@ -135,6 +135,8 @@ def _match_value(actual: Any, expected: Any, modifiers: list[str]) -> bool:
         return (actual is not None) is bool(expected)
     if actual is None:
         return False
+    if isinstance(actual, list):
+        return any(_match_value(item, expected, modifiers) for item in actual)
     for mod in _NUMERIC_MODIFIERS:
         if mod in modifiers:
             if isinstance(actual, bool) or isinstance(expected, bool):

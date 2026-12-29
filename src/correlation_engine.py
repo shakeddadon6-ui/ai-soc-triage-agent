@@ -25,11 +25,17 @@ def get_correlation_context(log: RawSecurityLog, intel: ThreatIntelReport) -> st
         conn.row_factory = sqlite3.Row
 
         # 1. Check prior activity from the same Source IP
-        ip_rows = conn.execute(
-            "SELECT event_id, destination_host, verdict, severity, mitre_technique_id "
-            "FROM analyzed_alerts WHERE source_ip = ? AND event_id != ?",
-            (log.source_ip, log.event_id),
-        ).fetchall()
+        #    An event with no address carries "" (see windows_collector): matching
+        #    that against the history would tie every unknown-address event to
+        #    every other one and invent a repeat-source-IP finding.
+        ip_key = (log.source_ip or "").strip()
+        ip_rows = []
+        if ip_key:
+            ip_rows = conn.execute(
+                "SELECT event_id, destination_host, verdict, severity, mitre_technique_id "
+                "FROM analyzed_alerts WHERE source_ip = ? AND event_id != ?",
+                (log.source_ip, log.event_id),
+            ).fetchall()
 
         if ip_rows:
             hosts = sorted(

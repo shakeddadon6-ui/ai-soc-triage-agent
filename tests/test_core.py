@@ -192,6 +192,18 @@ class DatabaseAndCorrelationTests(unittest.TestCase):
         context = correlation_engine.get_correlation_context(new_log, intel)
         self.assertIn("IMPOSSIBLE TRAVEL", context)
 
+    def test_correlation_ignores_an_empty_source_ip(self):
+        """An event with no address must not correlate with every other such event."""
+        database.save_alert(
+            make_log(event_id="EVT-20", source_ip=""),
+            make_intel(ip_address=""),
+            make_result(event_id="EVT-20"),
+        )
+        new_log = make_log(event_id="EVT-21", source_ip="", user="")
+        context = correlation_engine.get_correlation_context(new_log, make_intel(ip_address=""))
+        self.assertNotIn("REPEAT SOURCE IP", context)
+        self.assertIn("No correlated prior activity", context)
+
     def test_correlation_no_history(self):
         context = correlation_engine.get_correlation_context(make_log(), make_intel())
         self.assertIn("No correlated prior activity", context)
@@ -360,6 +372,49 @@ class SoarBlockTests(unittest.TestCase):
             lines = blocklist.read_text().strip().splitlines()
             self.assertEqual(len(lines), 1)
             self.assertIn("185.220.101.45", lines[0])
+
+    def test_a_reason_cannot_forge_a_second_blocklist_line(self):
+        """Every splitlines() break must be neutralised, not only CR and LF."""
+        breaks = ["\r", "\n", "\r\n", "\v", "\f", "\x1c", "\x1d", "\x1e",
+                  "\x85", "\u2028", "\u2029"]
+        with tempfile.TemporaryDirectory() as tmp:
+            blocklist = Path(tmp) / "firewall_blocklist.txt"
+            with mock.patch.object(soc_main, "BLOCKLIST_PATH", blocklist):
+                for ch in breaks:
+                    soc_main.enforce_soar_block(
+                        "185.220.101.45", f"EVT-1{ch}198.51.100.99 | 2030-01-01 | injected")
+            written = blocklist.read_text(encoding="utf-8").splitlines() if blocklist.exists() else []
+            self.assertLessEqual(len(written), 1, "a break character must not create a line")
+            self.assertFalse(any(line.startswith("198.51.100.99 |") for line in written))
+
+    def test_a_crafted_reason_does_not_create_a_line_for_another_address(self):
+        """The dedup check matches on a line prefix, so a forged line would
+        make that address look already blocked and suppress its own block."""
+        with tempfile.TemporaryDirectory() as tmp:
+            blocklist = Path(tmp) / "firewall_blocklist.txt"
+            with mock.patch.object(soc_main, "BLOCKLIST_PATH", blocklist):
+                soc_main.enforce_soar_block("185.220.101.45", "EVT\u2028198.51.100.99 | x")
+            written = blocklist.read_text(encoding="utf-8").splitlines() if blocklist.exists() else []
+            self.assertFalse(
+                any(line.startswith("198.51.100.99 |") for line in written),
+                "a crafted reason must not produce a line for another address",
+            )
+            self.assertLessEqual(len(written), 1)
+
+    def test_a_reason_is_flattened_and_capped(self):
+        self.assertEqual(soc_main._sanitize_reason("a\u202eb"), "a b")
+        self.assertNotIn("|", soc_main._sanitize_reason("x | y"))
+        self.assertLessEqual(len(soc_main._sanitize_reason("z" * 900)), 500)
+
+    def test_an_entry_appended_to_a_file_without_a_trailing_newline_stays_its_own_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            blocklist = Path(tmp) / "firewall_blocklist.txt"
+            blocklist.write_text("1.1.1.1 | 2026-01-01T00:00:00Z | first", encoding="utf-8")
+            with mock.patch.object(soc_main, "BLOCKLIST_PATH", blocklist):
+                soc_main.enforce_soar_block("185.220.101.45", "EVT-1")
+            written = blocklist.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(written), 2)
+            self.assertTrue(written[1].startswith("185.220.101.45 |"))
 
     def test_enforce_and_remove_treat_prefix_colliding_ips_as_distinct(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,15 @@
+# .github/CODEOWNERS - draft for shakeddadon6-ui/ai-soc-triage-agent
+# Purpose: the Semgrep gate can only be trusted if the files that define it cannot be changed by the
+# pull request it is judging. Every path below needs an owner review before it can merge.
+#
+# In GitHub: Settings > Rules > Rulesets, on main, enable BOTH "Require a pull request before merging" and
+# "Require review from Code Owners", and set the Semgrep check as a required status check. Requiring the
+# status check alone is not enough: a pull_request run executes the pull request's own copy of the workflow,
+# so without code-owner review a PR can replace this job with one that passes. Keep a bypass for the
+# repository admin so he is not locked out, and confirm the bypass is by role, not by user.
+# /.gitignore is deliberately not listed: it does not hide committed files from Semgrep (tested).
+
+/.github/workflows/   @shakeddadon6-ui
+/.github/CODEOWNERS   @shakeddadon6-ui
+/.github/dependabot.yml   @shakeddadon6-ui
+

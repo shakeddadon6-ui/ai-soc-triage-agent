@@ -1,0 +1,197 @@
+name: Semgrep
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  semgrep:
+    name: Semgrep (gate on ERROR, HIGH, CRITICAL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
+        with:
+          persist-credentials: false
+
+      # A pull request can commit a .semgrepignore, a .semgrep.yml or a .semgrep/ directory at any depth.
+      # Any of them can hide files from the scan or replace its rules. This repository has none of them today.
+      # .gitignore is deliberately not checked: it does not hide committed files from Semgrep, which was
+      # tested here by adding entries for tracked files and watching them stay in the scan.
+      - name: Refuse PR-controlled semgrep configuration
+        run: |
+          found=$(find . -path ./.git -prune -o \
+            \( -name '.semgrepignore' -o -name '.semgrep.yml' -o -name '.semgrep' \) -print0 \
+            | while IFS= read -r -d '' path; do
+                printf '%s\n' "$path" | tr '\000-\037\177' '?' | sed 's/:\{2,\}/:/g; s/##\[/## [ /g'
+              done)
+          if [ -n "$found" ]; then
+            # Paths are attacker-controlled. They are already stripped of control characters, colon runs and
+            # the legacy "##[" command prefix above; stopping runner commands around the echo is the second
+            # line of defence, because the runner parses commands anywhere in a line.
+            token=$(openssl rand -hex 16)
+            echo "::stop-commands::$token"
+            echo "$found"
+            echo "::$token::"
+            echo "::error::Semgrep configuration found in this commit. Any of these can hide files from the scan or change its rules, so this gate cannot be trusted. Remove it, or change this workflow deliberately."
+            exit 1
+          fi
+          # The scan below excludes lab/config/wazuh_indexer/internal_users.yml. A pull request could delete
+          # that file and put a directory of the same name in its place, which would hide everything inside it.
+          if [ -d lab/config/wazuh_indexer/internal_users.yml ]; then
+            echo "::error::lab/config/wazuh_indexer/internal_users.yml is a directory. That path is excluded from the scan, so a directory there would hide its contents. Refusing to run."
+            exit 1
+          fi
+          echo "No PR-controlled semgrep configuration present."
+
+      # A throwaway environment outside the checkout, created and installed with -I so the interpreter never
+      # puts the repository on sys.path: a planted pip.py cannot run in place of pip.
+      # The scan runs as "python -I venv/bin/pysemgrep", not through the venv's "semgrep" wrapper. The wrapper
+      # resolves pysemgrep through PATH, and a planted pysemgrep was shown to run that way; calling the module
+      # directly under -I ignores it.
+      - name: Install Semgrep 1.188.0 into a throwaway environment
+        id: install
+        run: |
+          python3 -I -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -I -m pip install --quiet "semgrep==1.188.0"
+          "$RUNNER_TEMP/venv/bin/python" -I "$RUNNER_TEMP/venv/bin/pysemgrep" --version
+
+      # One scan produces both outputs, so the gate and the SARIF artifact can never describe different runs.
+      # --disable-nosem: a nosemgrep comment cannot hide a finding from the gate.
+      # --x-ignore-semgrepignore-files: Semgrep's built-in default ignore drops tests/ and vendor trees; this
+      #   makes it scan them. Measured here: 106 files become 134, findings stay 9.
+      # --strict: Semgrep's own analysis errors fail the run instead of warning.
+      # --max-target-bytes=0: no tracked file here is anywhere near 1 MB (the largest is 163 KB), so the
+      #   default 1 MB cap can only ever hide something - Semgrep skips an oversized file silently and the run
+      #   still exits 0. A literal 0 rather than a variable, so an unset value cannot turn into a bad flag.
+      # The runner parses commands anywhere in a step's output, and Semgrep prints finding paths and source
+      # lines, so runner commands are stopped for the duration of this step.
+      - name: Semgrep scan (one run, JSON for the gate and SARIF for the artifact)
+        run: |
+          token=$(openssl rand -hex 16)
+          echo "::stop-commands::$token"
+          trap 'echo "::$token::"' EXIT
+          "$RUNNER_TEMP/venv/bin/python" -I "$RUNNER_TEMP/venv/bin/pysemgrep" scan \
+            --config p/default \
+            --config p/python \
+            --metrics=off \
+            --strict \
+            --disable-nosem \
+            --x-ignore-semgrepignore-files \
+            --max-target-bytes=0 \
+            --exclude lab/config/wazuh_indexer/internal_users.yml \
+            --exclude-rule python.lang.compatibility.python36.python36-compatibility-Popen1 \
+            --exclude-rule python.lang.compatibility.python36.python36-compatibility-Popen2 \
+            --json-output="$RUNNER_TEMP/semgrep.json" \
+            --sarif-output="$RUNNER_TEMP/semgrep.sarif"
+
+      # The artifact is the SARIF written by the scan step above.
+      - name: Upload Semgrep SARIF
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
+        with:
+          name: semgrep-sarif
+          path: ${{ runner.temp }}/semgrep.sarif
+          retention-days: 14
+          if-no-files-found: error
+
+      # The gate reads the JSON the scan wrote and fails closed: an unreadable file, a JSON that is not an
+      # object, a missing results list, a missing errors list, an empty scanned-file list, a record that is not
+      # an object, a record missing path, check_id or start.line, and an unrecognised severity all fail the run.
+      # Severities are compared case-insensitively and whitespace-stripped, because the CLI prints
+      # ERROR/WARNING/MEDIUM while Semgrep's newer vocabulary adds HIGH and CRITICAL, which --severity cannot
+      # select at all (it accepts only INFO, WARNING, ERROR).
+      # Every value printed here comes from the scanned repository, so it is sanitised (control characters,
+      # colon runs and the "##[" command prefix), and runner commands are stopped around this step as well.
+      - name: Semgrep gate (ERROR, HIGH, CRITICAL, fail closed)
+        run: |
+          token=$(openssl rand -hex 16)
+          echo "::stop-commands::$token"
+          trap 'echo "::$token::"' EXIT
+          "$RUNNER_TEMP/venv/bin/python" -I - "$RUNNER_TEMP/semgrep.json" <<'PY'
+          import json, re, sys
+
+          def safe(value):
+              text = str(value).replace("\r", " ").replace("\n", " ")
+              text = re.sub(r"[^\x20-\x7e]", "?", text)
+              text = re.sub(r":{2,}", ":", text)
+              text = text.replace("##[", "##[ ")
+              return text[:200]
+
+          path = sys.argv[1]
+          try:
+              with open(path, encoding="utf-8") as fh:
+                  data = json.load(fh)
+          except Exception as exc:
+              print("GATE FAIL: cannot read %s: %s" % (path, safe(exc)))
+              sys.exit(1)
+
+          if not isinstance(data, dict):
+              print("GATE FAIL: the JSON is not an object; refusing to treat that as clean")
+              sys.exit(1)
+
+          results = data.get("results")
+          if not isinstance(results, list):
+              print("GATE FAIL: no results list in the JSON; refusing to treat that as clean")
+              sys.exit(1)
+
+          if "errors" not in data or not isinstance(data.get("errors"), list):
+              print("GATE FAIL: no errors list in the JSON; refusing to treat that as a clean scan")
+              sys.exit(1)
+          errors = data["errors"]
+
+          paths = data.get("paths")
+          scanned = paths.get("scanned") if isinstance(paths, dict) else None
+          if not isinstance(scanned, list) or not scanned:
+              print("GATE FAIL: the JSON reports no scanned files; refusing to treat that as a clean scan")
+              sys.exit(1)
+
+          blocking = {"error", "high", "critical"}
+          passing = {"info", "low", "warning", "medium"}
+          bad, missing = [], []
+          for index, record in enumerate(results):
+              if not isinstance(record, dict):
+                  missing.append("result %d is not an object" % index)
+                  continue
+              extra = record.get("extra")
+              severity = extra.get("severity") if isinstance(extra, dict) else None
+              file_path = record.get("path")
+              check = record.get("check_id")
+              start = record.get("start") if isinstance(record.get("start"), dict) else {}
+              line = start.get("line")
+              problems = []
+              if not isinstance(severity, str) or not severity.strip():
+                  problems.append("no severity")
+              elif severity.strip().lower() not in (blocking | passing):
+                  problems.append("unknown severity %r" % safe(severity))
+              if not isinstance(file_path, str) or not file_path.strip():
+                  problems.append("no path")
+              if not isinstance(check, str) or not check.strip():
+                  problems.append("no check_id")
+              if not isinstance(line, (int, str)) or (isinstance(line, str) and not line.strip()):
+                  problems.append("no start.line")
+              if problems:
+                  missing.append("result %d: %s" % (index, ", ".join(problems)))
+                  continue
+              if severity.strip().lower() in blocking:
+                  bad.append("%s %s:%s %s" % (safe(severity), safe(file_path), safe(line), safe(check)))
+
+          for line in bad:
+              print("BLOCKING " + line)
+          for line in missing:
+              print("BLOCKING (fail closed) " + line)
+          for error in errors:
+              message = error.get("message") if isinstance(error, dict) else error
+              print("BLOCKING (scan error) " + safe(message))
+
+          print("%d findings, %d blocking, %d malformed, %d scan errors"
+                % (len(results), len(bad), len(missing), len(errors)))
+          sys.exit(1 if (bad or missing or errors) else 0)
+          PY

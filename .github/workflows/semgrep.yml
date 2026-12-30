@@ -158,12 +158,13 @@ jobs:
               print("GATE FAIL: the JSON reports no scanned files; refusing to treat that as a clean scan")
               sys.exit(1)
 
-          # Every entry in paths.scanned must be a plain string path, and separators are normalised so the
-          # coverage check below cannot be fooled by a backslash.
+          # Every entry in paths.scanned must be a plain string path. No separator rewriting: the runner is
+          # ubuntu-latest, where a backslash is an ordinary filename character, so rewriting it would let
+          # ".github\CODEOWNERS" satisfy a coverage check for ".github/CODEOWNERS" and fail open.
           if not all(isinstance(entry, str) for entry in scanned):
               print("GATE FAIL: paths.scanned contains an entry that is not a string")
               sys.exit(1)
-          scanned = {entry.replace("\\", "/") for entry in scanned}
+          scanned = set(scanned)
 
           # paths.skipped: semgrep 1.188.0 omits the key entirely, so "absent" is the normal shape and is
           # audited, never failed. A key that is present must be a list, and must name only the one deliberate

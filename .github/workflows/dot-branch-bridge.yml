@@ -25,12 +25,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Validate agent branch prefix
-        run: |
         env:
-          BRANCH_NAME: ${{ inputs.branch }}
-          PATCH_B64: ${{ inputs.patch_base64 }}
-          PR_TITLE: ${{ inputs.pr_title }}
-          GH_REPO: ${{ github.repository }}
+  BRANCH_NAME: $BRANCH_NAME
+  PATCH_B64: $PATCH_B64
+  PR_TITLE: $PR_TITLE
+  GH_REPO: $GH_REPO
+        run: |
+          PATCH_B64: $PATCH_B64
+          PR_TITLE: $PR_TITLE
+          GH_REPO: $GH_REPO
           case "$BRANCH_NAME" in
             agent/*) ;;
             *) echo "Refusing: branch must start with agent/"; exit 1 ;;
@@ -45,12 +48,15 @@ jobs:
       - name: Prepare agent branch and apply patch
         env:
           DOT_TOKEN: ${{ secrets.DOT_AGENT_PAT }}
-        run: |
         env:
-          BRANCH_NAME: ${{ inputs.branch }}
-          PATCH_B64: ${{ inputs.patch_base64 }}
-          PR_TITLE: ${{ inputs.pr_title }}
-          GH_REPO: ${{ github.repository }}
+  BRANCH_NAME: $BRANCH_NAME
+  PATCH_B64: $PATCH_B64
+  PR_TITLE: $PR_TITLE
+  GH_REPO: $GH_REPO
+        run: |
+          PATCH_B64: $PATCH_B64
+          PR_TITLE: $PR_TITLE
+          GH_REPO: $GH_REPO
           git config user.name "dot-agent-bridge"
           git config user.email "dot-bridge@users.noreply.github.com"
           git checkout -B "$BRANCH_NAME"
@@ -68,12 +74,15 @@ jobs:
         if: ${{ inputs.pr_title != '' }}
         env:
           DOT_TOKEN: ${{ secrets.DOT_AGENT_PAT }}
-        run: |
         env:
-          BRANCH_NAME: ${{ inputs.branch }}
-          PATCH_B64: ${{ inputs.patch_base64 }}
-          PR_TITLE: ${{ inputs.pr_title }}
-          GH_REPO: ${{ github.repository }}
+  BRANCH_NAME: $BRANCH_NAME
+  PATCH_B64: $PATCH_B64
+  PR_TITLE: $PR_TITLE
+  GH_REPO: $GH_REPO
+        run: |
+          PATCH_B64: $PATCH_B64
+          PR_TITLE: $PR_TITLE
+          GH_REPO: $GH_REPO
           curl -sf -X POST \
             -H "Authorization: Bearer ${DOT_TOKEN}" \
             -H "Accept: application/vnd.github+json" \

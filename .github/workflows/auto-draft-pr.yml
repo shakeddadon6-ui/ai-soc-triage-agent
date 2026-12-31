@@ -1,0 +1,59 @@
+name: Draft PR for agent branches
+
+on:
+  push:
+    branches:
+      - 'agent/**'
+      - '!agent/auto-draft-pr'
+
+permissions: {}
+
+concurrency:
+  group: auto-draft-pr-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    if: github.ref_type == 'branch' && github.ref != 'refs/heads/agent/auto-draft-pr' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out main without persisted credentials
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Open one draft for this repository and branch
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_PROMPT_DISABLED: "1"
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          repo="$GITHUB_REPOSITORY"
+          branch="$GITHUB_REF_NAME"
+          [[ "$repo" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_.-]+$ ]]
+          [[ "$GITHUB_REF" == "refs/heads/$branch" ]]
+          [[ "$branch" == agent/* && "$branch" != agent/auto-draft-pr ]]
+          git check-ref-format "refs/heads/$branch"
+          owner="${repo%%/*}"
+          result=$(gh api --method GET "repos/$repo/pulls" \
+            -f state=open -f "head=$owner:$branch" -f per_page=1)
+          count=$(jq -es --arg repo "$repo" --arg ref "$branch" '
+            if length == 1 and (.[0] | type == "array") and
+              (.[0] | all(.state == "open" and .head.ref == $ref and .head.repo.full_name == $repo))
+            then .[0] | length else error("Invalid pull request response") end
+          ' <<< "$result")
+          if [[ "$count" != 0 ]]; then
+            echo "An open pull request already exists."
+            exit 0
+          fi
+          gh pr create --draft --repo "$repo" --base main --head "$branch" \
+            --title "Review agent branch changes" \
+            --body "Automated draft. Review the diff and verify required checks on the latest commit before merging."

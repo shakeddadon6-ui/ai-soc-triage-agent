@@ -1,0 +1,9 @@
+﻿rules:
+  - id: local-github-actions-curl-pipe-sh
+    languages: [generic]
+    severity: WARNING
+    message: Potential piped shell execution in workflow or script
+    pattern-regex: '(curl|wget)[^\n]*\|\s*(sh|bash)'
+    paths:
+      include:
+        - .github/workflows/

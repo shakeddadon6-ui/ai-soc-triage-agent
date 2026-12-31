@@ -26,13 +26,18 @@ jobs:
     steps:
       - name: Validate agent branch prefix
         run: |
-          case "${{ inputs.branch }}" in
+        env:
+          BRANCH_NAME: ${{ inputs.branch }}
+          PATCH_B64: ${{ inputs.patch_base64 }}
+          PR_TITLE: ${{ inputs.pr_title }}
+          GH_REPO: ${{ github.repository }}
+          case "$BRANCH_NAME" in
             agent/*) ;;
             *) echo "Refusing: branch must start with agent/"; exit 1 ;;
           esac
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: main
           fetch-depth: 0
@@ -41,26 +46,36 @@ jobs:
         env:
           DOT_TOKEN: ${{ secrets.DOT_AGENT_PAT }}
         run: |
+        env:
+          BRANCH_NAME: ${{ inputs.branch }}
+          PATCH_B64: ${{ inputs.patch_base64 }}
+          PR_TITLE: ${{ inputs.pr_title }}
+          GH_REPO: ${{ github.repository }}
           git config user.name "dot-agent-bridge"
           git config user.email "dot-bridge@users.noreply.github.com"
-          git checkout -B "${{ inputs.branch }}"
-          if [ -n "${{ inputs.patch_base64 }}" ]; then
-            echo "${{ inputs.patch_base64 }}" | base64 -d > /tmp/dot.patch
+          git checkout -B "$BRANCH_NAME"
+          if [ -n "$PATCH_B64" ]; then
+            echo "$PATCH_B64" | base64 -d > /tmp/dot.patch
             git apply --check /tmp/dot.patch
             git apply /tmp/dot.patch
             git add -A
-            git commit -m "chore(agent): apply patch on ${{ inputs.branch }}"
+            git commit -m "chore(agent): apply patch on $BRANCH_NAME"
           fi
-          git remote set-url origin "https://x-access-token:${DOT_TOKEN}@github.com/${{ github.repository }}.git"
-          git push -u origin "${{ inputs.branch }}"
+          git remote set-url origin "https://x-access-token:${DOT_TOKEN}@github.com/$GH_REPO.git"
+          git push -u origin "$BRANCH_NAME"
 
       - name: Open Draft PR if requested
         if: ${{ inputs.pr_title != '' }}
         env:
           DOT_TOKEN: ${{ secrets.DOT_AGENT_PAT }}
         run: |
+        env:
+          BRANCH_NAME: ${{ inputs.branch }}
+          PATCH_B64: ${{ inputs.patch_base64 }}
+          PR_TITLE: ${{ inputs.pr_title }}
+          GH_REPO: ${{ github.repository }}
           curl -sf -X POST \
             -H "Authorization: Bearer ${DOT_TOKEN}" \
             -H "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/pulls" \
-            -d "{\"title\":$(jq -Rn --arg t "${{ inputs.pr_title }}" '$t'),\"head\":\"${{ inputs.branch }}\",\"base\":\"main\",\"draft\":true}"
+            "https://api.github.com/repos/$GH_REPO/pulls" \
+            -d "{\"title\":$(jq -Rn --arg t "$PR_TITLE" '$t'),\"head\":\"$BRANCH_NAME\",\"base\":\"main\",\"draft\":true}"

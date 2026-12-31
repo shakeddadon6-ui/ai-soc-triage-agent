@@ -1,0 +1,75 @@
+name: Dot Branch Bridge
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Agent branch name (must start with agent/)"
+        required: true
+        type: string
+      patch_base64:
+        description: "Optional unified diff encoded in base64"
+        required: false
+        type: string
+        default: ""
+      pr_title:
+        description: "Optional draft PR title"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate branch name
+        env:
+          BRANCH_NAME: ${{ inputs.branch }}
+        run: |
+          case "$BRANCH_NAME" in
+            agent/*) ;;
+            *) echo "Branch must start with agent/"; exit 1 ;;
+          esac
+
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+
+      - name: Apply patch and push branch
+        env:
+          BRANCH_NAME: ${{ inputs.branch }}
+          PATCH_B64: ${{ inputs.patch_base64 }}
+          DOT_TOKEN: ${{ secrets.DOT_AGENT_PAT }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          git config user.name "dot-agent-bridge"
+          git config user.email "dot-bridge@users.noreply.github.com"
+          git checkout -B "$BRANCH_NAME"
+          if [ -n "$PATCH_B64" ]; then
+            echo "$PATCH_B64" | base64 -d > /tmp/dot.patch
+            git apply --check /tmp/dot.patch
+            git apply /tmp/dot.patch
+            git add -A
+            git commit -m "chore(agent): apply patch on $BRANCH_NAME"
+          fi
+          git remote set-url origin "https://x-access-token:${DOT_TOKEN}@github.com/${GH_REPO}.git"
+          git push -u origin "$BRANCH_NAME"
+
+      - name: Open draft PR
+        if: ${{ inputs.pr_title != '' }}
+        env:
+          BRANCH_NAME: ${{ inputs.branch }}
+          PR_TITLE: ${{ inputs.pr_title }}
+          DOT_TOKEN: ${{ secrets.DOT_AGENT_PAT }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          curl -sf -X POST \
+            -H "Authorization: Bearer ${DOT_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GH_REPO}/pulls" \
+            -d "{\"title\":$(jq -Rn --arg t "$PR_TITLE" '$t'),\"head\":\"$BRANCH_NAME\",\"base\":\"main\",\"draft\":true}"

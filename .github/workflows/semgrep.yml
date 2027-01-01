@@ -21,32 +21,28 @@ jobs:
         with:
           persist-credentials: false
 
-      # A pull request can commit a .semgrepignore, a .semgrep.yml or a .semgrep/ directory at any depth.
+      # A pull request can commit a .semgrepignore, a .semgrep.yml or .semgrep.yaml or a .semgrep/ directory at any depth.
       # Any of them can hide files from the scan or replace its rules. This repository has none of them today.
       # .gitignore is deliberately not checked: it does not hide committed files from Semgrep, which was
       # tested here by adding entries for tracked files and watching them stay in the scan.
       - name: Refuse PR-controlled semgrep configuration
         run: |
-          found=$(find . -path ./.git -prune -o \
-            \( -name '.semgrepignore' -o -name '.semgrep.yml' -o -name '.semgrep' \) -print0 \
-            | while IFS= read -r -d '' path; do
-                printf '%s\n' "$path" | tr '\000-\037\177' '?' | sed 's/:\{2,\}/:/g; s/##\[/## [ /g'
-              done)
-          if [ -n "$found" ]; then
-            # Paths are attacker-controlled. They are already stripped of control characters, colon runs and
-            # the legacy "##[" command prefix above; stopping runner commands around the echo is the second
-            # line of defence, because the runner parses commands anywhere in a line.
-            token=$(openssl rand -hex 16)
-            echo "::stop-commands::$token"
-            echo "$found"
-            echo "::$token::"
-            echo "::error::Semgrep configuration found in this commit. Any of these can hide files from the scan or change its rules, so this gate cannot be trusted. Remove it, or change this workflow deliberately."
+          # Never render arbitrary filenames or rely on a pipeline's last exit status.
+          # Refuse nested copies of the excluded suffix even if CLI glob semantics change.
+          excluded=lab/config/wazuh_indexer/internal_users.yml
+          if ! found=$(find . -path ./.git -prune -o \
+            \( -name '.semgrepignore' -o -name '.semgrep.yml' -o -name '.semgrep.yaml' \
+            -o -name '.semgrep' -o -path "*/$excluded" ! -path "./$excluded" \) -printf x -quit 2>/dev/null); then
+            echo "::error::Cannot complete Semgrep configuration discovery."
             exit 1
           fi
-          # The scan below excludes lab/config/wazuh_indexer/internal_users.yml. A pull request could delete
-          # that file and put a directory of the same name in its place, which would hide everything inside it.
-          if [ -d lab/config/wazuh_indexer/internal_users.yml ]; then
-            echo "::error::lab/config/wazuh_indexer/internal_users.yml is a directory. That path is excluded from the scan, so a directory there would hide its contents. Refusing to run."
+          if [ -n "$found" ]; then
+            echo "::error::Unexpected Semgrep configuration or nested copy of the excluded path."
+            exit 1
+          fi
+          if [ -L lab ] || [ -L lab/config ] || [ -L lab/config/wazuh_indexer ] || \
+             [ -L "$excluded" ] || [ ! -f "$excluded" ]; then
+            echo "::error::The root lab exclusion must be a regular file."
             exit 1
           fi
           echo "No PR-controlled semgrep configuration present."
@@ -67,6 +63,9 @@ jobs:
       # --disable-nosem: a nosemgrep comment cannot hide a finding from the gate.
       # --x-ignore-semgrepignore-files: Semgrep's built-in default ignore drops tests/ and vendor trees; this
       #   makes it scan them. Measured here: 106 files become 134, findings stay 9.
+      # Keep the experimental ignore override pinned to 1.188.0 and recheck coverage on upgrades.
+      # Only the root lab fixture is exempt. Discovery above rejects nested matches.
+      # Exclude only the two Python 3.6 Popen compatibility rules (CI targets 3.11 and 3.12).
       # --strict: Semgrep's own analysis errors fail the run instead of warning.
       # --max-target-bytes=0: no tracked file here is anywhere near 1 MB (the largest is 163 KB), so the
       #   default 1 MB cap can only ever hide something - Semgrep skips an oversized file silently and the run
@@ -74,6 +73,7 @@ jobs:
       # The runner parses commands anywhere in a step's output, and Semgrep prints finding paths and source
       # lines, so runner commands are stopped for the duration of this step.
       - name: Semgrep scan (one run, JSON for the gate and SARIF for the artifact)
+        id: scan
         run: |
           token=$(openssl rand -hex 16)
           echo "::stop-commands::$token"
@@ -94,7 +94,7 @@ jobs:
 
       # The artifact is the SARIF written by the scan step above.
       - name: Upload Semgrep SARIF
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.scan.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4
         with:
           name: semgrep-sarif
@@ -127,8 +127,11 @@ jobs:
               text = str(value).replace("\r", " ").replace("\n", " ")
               text = re.sub(r"[^\x20-\x7e]", "?", text)
               text = re.sub(r":{2,}", ":", text)
-              text = text.replace("##[", "##[ ")
-              return text[:200]
+              text = text.replace("##[", "## [")
+              return text if len(text) <= 200 else text[:197] + "..."
+
+          def has_text(value):
+              return isinstance(value, str) and bool(re.sub(r"[\s\u200b-\u200f\u2060\ufeff]", "", value))
 
           path = sys.argv[1]
           try:
@@ -189,7 +192,6 @@ jobs:
                   else:
                       print("GATE FAIL: paths.skipped entry has an unexpected shape: %s" % safe(entry))
                       sys.exit(1)
-              skip_paths = [entry.replace("\\", "/") for entry in skip_paths]
               unexpected = [entry for entry in skip_paths if entry != allowed_skip]
               if unexpected:
                   print("GATE FAIL: unexpected skipped paths: %s" % safe(", ".join(unexpected[:10])))
@@ -223,12 +225,12 @@ jobs:
                   problems.append("no severity")
               elif severity.strip().lower() not in (blocking | passing):
                   problems.append("unknown severity %r" % safe(severity))
-              if not isinstance(file_path, str) or not file_path.strip():
+              if not has_text(file_path):
                   problems.append("no path")
-              if not isinstance(check, str) or not check.strip():
+              if not has_text(check):
                   problems.append("no check_id")
-              if not isinstance(line, (int, str)) or (isinstance(line, str) and not line.strip()):
-                  problems.append("no start.line")
+              if type(line) is not int or line < 1:
+                  problems.append("invalid start.line")
               if problems:
                   missing.append("result %d: %s" % (index, ", ".join(problems)))
                   continue

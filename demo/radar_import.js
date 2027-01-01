@@ -21,7 +21,7 @@ function radarStr(v, max, dflt) {
 }
 
 function radarClamp(v, hi) {
-  let n = NaN;
+  let n = Number.NaN;
   if (typeof v === "number") {
     n = v;
   } else if (typeof v === "string") {

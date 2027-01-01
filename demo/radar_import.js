@@ -63,7 +63,7 @@ function radarDecodeEvent(search) {
   try {
     const b64 = encoded.replaceAll("-", "+").replaceAll("_", "/");
     const bytes = Uint8Array.from(atob(b64), (ch) => ch.codePointAt(0));
-    const event = JSON.parse(new TextDecoder().decode(bytes));
+    const event = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
     return event && typeof event === "object" && !Array.isArray(event) ? event : null;
   } catch {
     return null;
@@ -74,7 +74,10 @@ function importRadarEvent({ search, logs, banner } = {}) {
   if (!Array.isArray(logs)) return false;
   const event = radarDecodeEvent(search);
   if (!event) return false;
-  const ip = radarStr(radarFirst(event, "source_ip", "src_ip"), 45, "0.0.0.0");
+  // Validate the whole address. Display cleanup can turn a bad IOC into a different IP.
+  const source = typeof event.source_ip === "string" && event.source_ip.trim()
+    ? event.source_ip : event.src_ip;
+  const ip = typeof source === "string" ? source.trim() : "";
   const rawId = radarTrimHyphens(
     radarStr(event.event_id, 64, "RADAR-EVENT").replaceAll(/[^A-Za-z0-9_.:-]+/g, "-")
   );
@@ -85,7 +88,7 @@ function importRadarEvent({ search, logs, banner } = {}) {
   logs.unshift({
     event_id: /[A-Za-z0-9]/.test(rawId) ? rawId : "RADAR-EVENT",
     timestamp: (ts && Number.isFinite(Date.parse(ts))) ? ts : new Date().toISOString(),
-    source_ip: radarIsValidIp(ip) ? ip : "0.0.0.0",
+    source_ip: ip.length <= 45 && radarIsValidIp(ip) ? ip : "0.0.0.0",
     destination_host: radarStr(radarFirst(event, "destination_host", "dst_host"), 80, "radar-host"),
     user: radarStr(radarFirst(event, "user", "username"), 80, "radar-sensor"),
     event_type: radarStr(radarFirst(event, "event_type", "type"), 80, "RADAR_HIGH_RISK_CONNECTION"),

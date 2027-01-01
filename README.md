@@ -87,8 +87,20 @@ dropped. The full Gemini/AbuseIPDB pipeline stays a local, opt-in run
 
 The first eight fields are the standard `RawSecurityLog` upload shape;
 `abuse`/`risk_score` carry the radar's explainable score into triage.
-Payloads arriving via the demo URL are treated as untrusted (size-capped,
-field-whitelisted, escaped on render, nothing stored or sent).
+The demo accepts one UTF-8 JSON object in a base64url `radar_event` query
+parameter (up to 4,096 encoded characters). Use synthetic data only. URLs can
+appear in browser history and server logs. Both radar importers validate the
+whole source address before display cleanup. Invalid or scoped addresses use
+the placeholder `0.0.0.0`. Missing, null or empty `abuse` falls back to
+`risk_score`. An explicit zero wins. Scores are truncated and clamped to 0–100.
+
+Run the offline handoff checks from the repository root with Python dependencies
+installed and Node.js 24 available.
+
+```sh
+python -m unittest discover -s tests -p test_radar_import.py
+node --test tests/test_radar_import_js.mjs
+```
 
 ## 🖥️ Dashboard Preview
 

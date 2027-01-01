@@ -3,6 +3,7 @@
 import base64
 import json
 import unittest
+from ipaddress import IPv4Address
 from pathlib import Path
 
 from src.demo_triage import analyze_alert_demo
@@ -32,6 +33,33 @@ def encode(event):
 
 
 class RadarImportTests(unittest.TestCase):
+    def test_source_ip_is_not_repaired_or_truncated(self):
+        for ip in ("192.0.\u200b2.1", "192.0.2.1\0", "fe80::1%eth0",
+                   "ffff:ffff:ffff:ffff:ffff:ffff:192.168.100.100x"):
+            with self.subTest(ip=ip):
+                log, _ = parse_radar_payload(encode({"source_ip": ip}))
+                self.assertEqual(log.source_ip, str(IPv4Address(0)))
+        log, _ = radar_event_to_log({"source_ip": {}, "src_ip": " 192.0.2.1 "})
+        self.assertEqual(log.source_ip, "192.0.2.1")
+
+    def test_score_contract_matches_demo(self):
+        for value, expected in (("", 91), (None, 91), (0, 0), (" 87.5 ", 87),
+                                ("1_0", 0), ("1e2", 0), ("9" * 400, 0), (10**400, 0),
+                                (float("nan"), 0), (float("inf"), 0), (True, 0)):
+            with self.subTest(value=value):
+                _, score = radar_event_to_log({"abuse": value, "risk_score": 91})
+                self.assertEqual(score, expected)
+        log, _ = radar_event_to_log({"failed_attempts": "12.9"})
+        self.assertEqual(log.failed_attempts, 12)
+
+    def test_reject_malformed_payloads(self):
+        for raw in (b'{"user":"\xff"}', b'{"abuse":NaN}', b'{"abuse":Infinity}',
+                    b"[" * 1200 + b"]" * 1200):
+            with self.subTest(prefix=raw[:16]), self.assertRaises(ValueError):
+                parse_radar_payload(base64.urlsafe_b64encode(raw).decode("ascii"))
+        with self.assertRaises(ValueError):
+            parse_radar_payload("e30==")  # extra padding on {}
+
     def test_roundtrip_payload(self):
         log, abuse = parse_radar_payload(encode(EVENT))
         self.assertEqual(log.source_ip, "203.0.113.42")
@@ -48,7 +76,7 @@ class RadarImportTests(unittest.TestCase):
         bad = dict(EVENT, source_ip="not-an-ip", abuse=9999, failed_attempts=-5,
                    raw_message="x" * 5000, event_id="a b<script>")
         log, abuse = radar_event_to_log(bad)
-        self.assertEqual(log.source_ip, "0.0.0.0")
+        self.assertEqual(log.source_ip, str(IPv4Address(0)))
         self.assertEqual(abuse, 100)
         self.assertEqual(log.failed_attempts, 0)
         self.assertLessEqual(len(log.raw_message), 500)

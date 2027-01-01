@@ -17,6 +17,7 @@ import binascii
 import ipaddress
 import json
 import logging
+import math
 import re
 
 from src.models import RawSecurityLog
@@ -40,18 +41,38 @@ def _clean(value: object, limit: int = _MAX_STR, default: str = "") -> str:
 def _clamp_int(value: object, lo: int, hi: int, default: int = 0) -> int:
     if value is None:
         return default
-    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
-        logger.warning(
-            "Invalid radar integer value %r; defaulting to %d", value, default
-        )
+    if isinstance(value, str):
+        value = value.strip()
+        if not re.fullmatch(r"[+-]?[0-9]+(?:\.[0-9]+)?", value):
+            return default
+        value = float(value)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         return default
+    # JSON integers can exceed the browser's finite Number range.
     try:
-        return max(lo, min(hi, int(value)))
-    except (TypeError, ValueError, OverflowError):
-        logger.warning(
-            "Invalid radar integer value %r; defaulting to %d", value, default
-        )
+        finite = math.isfinite(value)
+    except OverflowError:
         return default
+    if not finite:
+        return default
+    return max(lo, min(hi, int(value)))
+
+
+def _source_ip(event: dict) -> str:
+    # Validate before display cleanup or truncation can change the indicator.
+    source = event.get("source_ip")
+    if not isinstance(source, str) or not source.strip():
+        source = event.get("src_ip")
+    if not isinstance(source, str):
+        return _DEFAULT_SOURCE_IP
+    source = source.strip()
+    if len(source) > 45 or "%" in source:
+        return _DEFAULT_SOURCE_IP
+    try:
+        return str(ipaddress.ip_address(source))
+    except ValueError:
+        logger.warning("Invalid radar source_ip; using the fallback address")
+        return _DEFAULT_SOURCE_IP
 
 
 def radar_event_to_log(event: dict) -> tuple[RawSecurityLog, int]:
@@ -63,23 +84,11 @@ def radar_event_to_log(event: dict) -> tuple[RawSecurityLog, int]:
     """
     if not isinstance(event, dict):
         raise ValueError("radar event must be a JSON object")
-    source_ip = _clean(
-        event.get("source_ip") or event.get("src_ip"), 45, _DEFAULT_SOURCE_IP
-    )
-    try:
-        source_ip = str(ipaddress.ip_address(source_ip))
-    except ValueError:
-        logger.warning(
-            "Invalid radar source_ip %r; defaulting to %s",
-            source_ip,
-            _DEFAULT_SOURCE_IP,
-        )
-        source_ip = _DEFAULT_SOURCE_IP
     event_id = _SAFE_ID.sub("-", _clean(event.get("event_id"), 64, "RADAR-EVENT"))
     log = RawSecurityLog(
         event_id=event_id,
         timestamp=_clean(event.get("timestamp"), 40, "1970-01-01T00:00:00Z"),
-        source_ip=source_ip,
+        source_ip=_source_ip(event),
         destination_host=_clean(
             event.get("destination_host") or event.get("dst_host"), 80, "radar-host"
         ),
@@ -97,10 +106,14 @@ def radar_event_to_log(event: dict) -> tuple[RawSecurityLog, int]:
         failed_attempts=_clamp_int(event.get("failed_attempts"), 0, 999),
     )
     raw_abuse = event.get("abuse")
-    if raw_abuse is None:
+    if raw_abuse is None or raw_abuse == "":
         raw_abuse = event.get("risk_score")
     abuse = _clamp_int(raw_abuse, 0, 100)
     return log, abuse
+
+
+def _reject_constant(_value: str) -> None:
+    raise ValueError("non-standard JSON numeric constant")
 
 
 def parse_radar_payload(encoded: str) -> tuple[RawSecurityLog, int]:
@@ -109,17 +122,18 @@ def parse_radar_payload(encoded: str) -> tuple[RawSecurityLog, int]:
         not isinstance(encoded, str)
         or not encoded
         or len(encoded) > MAX_ENCODED_CHARS
+        or ("=" in encoded and len(encoded) % 4 != 0)
         or not _BASE64URL_RE.fullmatch(encoded)
     ):
         raise ValueError("radar payload missing, invalid, or too large")
     padded = encoded + "=" * (-len(encoded) % 4)
     try:
         raw = base64.urlsafe_b64decode(padded.encode("ascii"))
-        event = json.loads(raw.decode("utf-8"))
+        event = json.loads(raw.decode("utf-8"), parse_constant=_reject_constant)
     except (
         binascii.Error,
         UnicodeDecodeError,
-        json.JSONDecodeError,
+        RecursionError,
         ValueError,
     ) as exc:
         raise ValueError("radar payload is not valid base64url JSON") from exc

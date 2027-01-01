@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import test from "node:test";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -155,4 +156,28 @@ const goodTimeStr = "2023-10-27T10:00:00Z";
 const goodTime = runWith(b64url({ timestamp: goodTimeStr }));
 assert.equal(goodTime.logs[0].timestamp, goodTimeStr);
 
-console.log("all radar import tests passed");
+
+test("invalid UTF-8 cannot be silently repaired into an event", () => {
+  const bytes = Buffer.concat([Buffer.from('{"user":"'), Buffer.from([255]), Buffer.from('"}')]);
+  const { ok, logs, banner } = runWith(bytes.toString("base64url"));
+  assert.equal(ok, false);
+  assert.equal(logs.length, 0);
+  assert.equal(banner.style.display, "none");
+});
+
+test("validate the entire source IP before any display sanitization", () => {
+  for (const ip of ["192.0.\u200b2.1", "192.0.2.1\0", "fe80::1%eth0",
+    "ffff:ffff:ffff:ffff:ffff:ffff:192.168.100.100x"]) {
+    assert.equal(runWith(b64url({ source_ip: ip })).logs[0].source_ip, "0.0.0.0");
+  }
+  assert.equal(runWith(b64url({ source_ip: " 192.0.2.1 " })).logs[0].source_ip, "192.0.2.1");
+});
+
+test("nonfinite scores and null fallback", () => {
+  for (const value of ["NaN", "Infinity", "-Infinity", "1_0"]) {
+    assert.equal(runWith(b64url({ abuse: value })).logs[0].abuse, 0);
+  }
+  const overflow = Buffer.from('{"abuse":1e999}').toString("base64url");
+  assert.equal(runWith(overflow).logs[0].abuse, 0);
+  assert.equal(runWith(b64url({ abuse: null, risk_score: 91 })).logs[0].abuse, 91);
+});
